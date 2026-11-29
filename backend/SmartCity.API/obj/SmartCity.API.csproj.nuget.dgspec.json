@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Shujah Uz Zaman\\Desktop\\Shuja\\fyp\\city-report-ai\\backend\\SmartCity.API\\SmartCity.API.csproj": {}
+    "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Shujah Uz Zaman\\Desktop\\Shuja\\fyp\\city-report-ai\\backend\\SmartCity.API\\SmartCity.API.csproj": {
+    "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Shujah Uz Zaman\\Desktop\\Shuja\\fyp\\city-report-ai\\backend\\SmartCity.API\\SmartCity.API.csproj",
+        "projectUniqueName": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
         "projectName": "SmartCity.API",
-        "projectPath": "C:\\Users\\Shujah Uz Zaman\\Desktop\\Shuja\\fyp\\city-report-ai\\backend\\SmartCity.API\\SmartCity.API.csproj",
-        "packagesPath": "C:\\Users\\Shujah Uz Zaman\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Shujah Uz Zaman\\Desktop\\Shuja\\fyp\\city-report-ai\\backend\\SmartCity.API\\obj\\",
+        "projectPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
+        "packagesPath": "C:\\Users\\Shuja Uz Zaman\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Shujah Uz Zaman\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Shuja Uz Zaman\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
@@ -39,7 +39,7 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.300"
+        "SdkAnalysisLevel": "10.0.400"
       },
       "frameworks": {
         "net10.0": {
@@ -86,7 +86,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.301/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.404/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",
