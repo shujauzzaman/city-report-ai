@@ -16,8 +16,10 @@ const issueLabels = {
   garbage: 'Garbage / Waste',
   open_manhole: 'Open Manhole',
   accident: 'Accident',
-  road_damage: 'Road Damage',
   unknown: 'Not identified',
+  garbage_pile: 'Garbage Pile',
+  road_damage: 'Road Damage',
+  cracked_road: 'Cracked Road',
 }
 const issueLabel = (t) => issueLabels[t] || t || 'Not identified'
 

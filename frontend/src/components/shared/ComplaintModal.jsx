@@ -23,11 +23,11 @@ const hazardStyles = {
 }
 
 const issueTypeLabels = {
-  pothole: 'Pothole',
-  garbage: 'Garbage / Waste',
+  garbage_pile: 'Garbage Pile',
+  cracked_road: 'Cracked Road',
   open_manhole: 'Open Manhole',
+  pothole: 'Pothole',
   accident: 'Accident',
-  road_damage: 'Road Damage',
   unknown: 'Not Identified',
 }
 
@@ -108,24 +108,29 @@ export default function ComplaintModal({ complaint, onClose, actions }) {
               const offsetX = (imgSize.naturalWidth * scale - imgSize.displayedWidth) / 2
               const offsetY = (imgSize.naturalHeight * scale - imgSize.displayedHeight) / 2
 
-              const left = complaint.box_x1 * scale - offsetX
-              const top = complaint.box_y1 * scale - offsetY
-              const width = (complaint.box_x2 - complaint.box_x1) * scale
-              const height = (complaint.box_y2 - complaint.box_y1) * scale
+              // Keep the box a few pixels inside the visible image so its border never touches the edge
+              const M = 4
+              const left = Math.max(M, complaint.box_x1 * scale - offsetX)
+              const top = Math.max(M, complaint.box_y1 * scale - offsetY)
+              const right = Math.min(imgSize.displayedWidth - M, complaint.box_x2 * scale - offsetX)
+              const bottom = Math.min(imgSize.displayedHeight - M, complaint.box_y2 * scale - offsetY)
+
+              if (right <= left || bottom <= top) return null   // box is entirely in the cropped-off part
 
               return (
                 <div
-                  className="absolute border-2 border-brand-accent"
+                  className="absolute border-2 border-brand-accent bg-brand-accent/20 rounded-sm pointer-events-none"
                   style={{
                     left: `${left}px`,
                     top: `${top}px`,
-                    width: `${width}px`,
-                    height: `${height}px`,
-                    boxShadow: '0 0 0 1px rgba(255,255,255,0.6)',
+                    width: `${right - left}px`,
+                    height: `${bottom - top}px`,
+                    boxShadow: '0 0 0 1px rgba(255,255,255,0.85), inset 0 0 0 1px rgba(0,0,0,0.25)',
                   }}
                 >
-                  <span className="absolute -top-5 left-0 bg-brand-accent text-white text-[10px] font-medium px-1.5 py-0.5 rounded-sm whitespace-nowrap">
-                    {complaint.issue_type} {Math.round((complaint.detection_confidence || 0) * 100)}%
+                  <span className="absolute left-0 top-0 bg-brand-accent text-white text-[10px] font-medium px-1.5 py-0.5 rounded-br-sm whitespace-nowrap">
+                    {issueTypeLabels[complaint.issue_type] || complaint.issue_type}{' '}
+                    {Math.round((complaint.detection_confidence || 0) * 100)}%
                   </span>
                 </div>
               )
