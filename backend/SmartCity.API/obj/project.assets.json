@@ -845,11 +845,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
+      "projectUniqueName": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Issues Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
       "projectName": "SmartCity.API",
-      "projectPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
+      "projectPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Issues Reporting\\backend\\SmartCity.API\\SmartCity.API.csproj",
       "packagesPath": "C:\\Users\\Shuja Uz Zaman\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Reporting\\backend\\SmartCity.API\\obj\\",
+      "outputPath": "C:\\Users\\Shuja Uz Zaman\\Desktop\\software development\\City Issues Reporting\\backend\\SmartCity.API\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\Shuja Uz Zaman\\AppData\\Roaming\\NuGet\\NuGet.Config"

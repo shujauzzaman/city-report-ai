@@ -16,25 +16,25 @@ namespace SmartCity.API.Services.Implementations
 
         private static readonly string[] ClassNames =
         {
-            "pothole", "garbage", "open_manhole", "accident", "road_damage"
+            "garbage_pile", "cracked_road", "open_manhole", "pothole", "accident"
         };
 
         private static readonly Dictionary<string, string> HazardLevels = new()
         {
-            ["pothole"] = "Medium",
-            ["garbage"] = "Low",
+            ["garbage_pile"] = "Low",
+            ["cracked_road"] = "High",
             ["open_manhole"] = "Critical",
+            ["pothole"] = "Medium",
             ["accident"] = "Critical",
-            ["road_damage"] = "High",
         };
 
         private static readonly Dictionary<string, string> DepartmentMap = new()
         {
-            ["pothole"] = "Infrastructure",
-            ["garbage"] = "Municipal",
+            ["garbage_pile"] = "Municipal",
+            ["cracked_road"] = "Infrastructure",
             ["open_manhole"] = "Infrastructure",
+            ["pothole"] = "Infrastructure",
             ["accident"] = "Traffic",
-            ["road_damage"] = "Infrastructure",
         };
 
         private static readonly Dictionary<string, string> PriorityMap = new()
@@ -54,6 +54,11 @@ namespace SmartCity.API.Services.Implementations
             var modelPath = Path.Combine(AppContext.BaseDirectory, "MLModels", "best.onnx");
             _session = new InferenceSession(modelPath);
             _httpClient = new HttpClient();
+
+            var outDims = _session.OutputMetadata.First().Value.Dimensions;   // expected [1, 9, 8400]
+            if (outDims.Length != 3 || outDims[1] != 4 + ClassNames.Length)
+                throw new InvalidOperationException(
+                    $"Model output [{string.Join(",", outDims)}] does not match {ClassNames.Length} classes.");
         }
 
         public async Task<AnalysisResult> AnalyzeComplaintAsync(AnalyzeComplaintRequest request)
