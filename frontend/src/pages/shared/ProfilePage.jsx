@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { State, City } from 'country-state-city'
+import { PK_PROVINCES, getCitiesOfProvince } from '../../lib/pakistanLocations'
 import {
   User, Phone, MapPin, Building2, Mail,
-  Camera, CheckCircle, Save, Hash, ArrowLeft
+  Camera, CheckCircle, Save, Hash
 } from 'lucide-react'
 
 const calculateCompletion = (profile) => {
@@ -38,7 +38,6 @@ export default function ProfilePage({ backPath }) {
   })
   const [email, setEmail] = useState('')
   const [provinceCode, setProvinceCode] = useState('')
-  const [completion, setCompletion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -46,8 +45,8 @@ export default function ProfilePage({ backPath }) {
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState(null)
 
-  const provinces = State.getStatesOfCountry('PK')
-  const cities = City.getCitiesOfState('PK', provinceCode)
+  const provinces = PK_PROVINCES
+  const cities = getCitiesOfProvince(provinceCode)
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -72,11 +71,10 @@ export default function ProfilePage({ backPath }) {
           avatar_url: data.avatar_url || '',
         })
         setAvatarPreview(data.avatar_url || null)
-        setCompletion(data.profile_completion || 0)
 
         // Set province code from saved province name
         if (data.province) {
-          const found = provinces.find(p => p.name === data.province)
+          const found = PK_PROVINCES.find(p => p.name === data.province)
           if (found) setProvinceCode(found.isoCode)
         }
       }
@@ -87,9 +85,7 @@ export default function ProfilePage({ backPath }) {
     fetchProfile()
   }, [])
 
-  useEffect(() => {
-    setCompletion(calculateCompletion(profile))
-  }, [profile])
+  const completion = calculateCompletion(profile)
 
   const handleAvatarChange = (e) => {
     const file = e.target.files[0]
@@ -147,7 +143,6 @@ export default function ProfilePage({ backPath }) {
     }
 
     setProfile(prev => ({ ...prev, avatar_url: avatarUrl }))
-    setCompletion(newCompletion)
     setSuccess(true)
     setTimeout(() => {
       setSuccess(false)
