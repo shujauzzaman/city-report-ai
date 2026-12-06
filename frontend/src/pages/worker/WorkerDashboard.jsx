@@ -1,29 +1,28 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../../lib/supabaseClient'
 import { Link } from 'react-router-dom'
-import { BarChart2, Clock, CheckCircle } from 'lucide-react'
+import { BarChart3, Loader, CheckCircle2, ArrowRight, ClipboardCheck, Wrench } from 'lucide-react'
+import { supabase } from '../../lib/supabaseClient'
+import useProfile from '../../hooks/useProfile'
 import ComplaintModal from '../../components/shared/ComplaintModal'
-import { MapPin, Calendar, AlertTriangle, Activity } from 'lucide-react'
+import ComplaintCard from '../../components/shared/ComplaintCard'
+import PageHeader from '../../components/ui/PageHeader'
+import StatCard from '../../components/ui/StatCard'
+import EmptyState from '../../components/ui/EmptyState'
+import { ComplaintCardSkeleton } from '../../components/ui/Skeleton'
 
-const priorityStyles = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
-  medium: 'bg-blue-100 text-blue-700',
-  low: 'bg-green-100 text-green-700',
-}
-
-const statusStyles = {
-  pending: 'bg-gray-100 text-gray-600',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
+const greeting = () => {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
 export default function WorkerDashboard() {
+  const { full_name } = useProfile()
   const [stats, setStats] = useState({ total: 0, in_progress: 0, resolved: 0 })
   const [recentTasks, setRecentTasks] = useState([])
   const [department, setDepartment] = useState('')
   const [loading, setLoading] = useState(true)
   const [selectedComplaint, setSelectedComplaint] = useState(null)
+  const firstName = full_name?.trim().split(/\s+/)[0]
 
   useEffect(() => {
     const fetchData = async () => {
@@ -60,109 +59,66 @@ export default function WorkerDashboard() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-xl font-medium text-brand-dark">Worker Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
-          Department:
-          <span className="bg-brand-surface text-brand text-xs font-medium px-2 py-0.5 rounded-md border border-brand-light">
-            {department || '—'}
-          </span>
-        </p>
-      </div>
+      <PageHeader
+        docTitle="Dashboard"
+        eyebrow={department ? `Worker · ${department}` : 'Worker dashboard'}
+        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+        subtitle="Here are the jobs assigned to you."
+      />
+
+      {/* Open jobs banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-brand-dark text-white p-6 sm:p-8 mb-6 animate-fade-up">
+        <div className="absolute inset-0 bg-city-grid" aria-hidden="true" />
+        <div className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-brand-accent/30 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 sm:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+              <Wrench size={22} />
+            </span>
+            <div>
+              <p className="font-display text-3xl font-bold leading-none">{loading ? '–' : stats.in_progress}</p>
+              <p className="text-sm text-brand-light mt-1">
+                open {stats.in_progress === 1 ? 'job' : 'jobs'} to resolve
+              </p>
+            </div>
+          </div>
+          <Link to="/w/tasks" className="btn bg-white text-brand hover:bg-brand-surface shadow-pop self-start sm:self-auto px-5 py-3">
+            Go to my tasks
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <BarChart2 size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">Total Tasks</p>
-          </div>
-          <p className="text-3xl font-medium text-brand">{loading ? '—' : stats.total}</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">In Progress</p>
-          </div>
-          <p className="text-3xl font-medium text-warning">{loading ? '—' : stats.in_progress}</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <CheckCircle size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">Resolved</p>
-          </div>
-          <p className="text-3xl font-medium text-success">{loading ? '—' : stats.resolved}</p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
+        <StatCard label="Total tasks" value={stats.total} icon={BarChart3} tone="brand" loading={loading} />
+        <StatCard label="In progress" value={stats.in_progress} icon={Loader} tone="warning" loading={loading} />
+        <StatCard label="Resolved" value={stats.resolved} icon={CheckCircle2} tone="success" loading={loading} />
       </div>
 
       {/* Recent tasks */}
-      <div className="bg-white border border-gray-200 rounded-md">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-brand-dark">Recent Tasks</h2>
-          <Link to="/w/tasks" className="text-xs text-brand hover:underline">
-            View all
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display text-base font-semibold text-brand-dark">Recent tasks</h2>
+          <Link to="/w/tasks" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:gap-1.5 transition-all">
+            View all <ArrowRight size={14} />
           </Link>
         </div>
 
-        {loading ? (
-          <div className="px-5 py-8 text-center">
-            <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-gray-400">Loading...</p>
-          </div>
-        ) : recentTasks.length === 0 ? (
-          <div className="px-5 py-8 text-center">
-            <p className="text-sm text-gray-400">No tasks assigned yet.</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {recentTasks.map(task => (
-              <div
-                key={task.id}
-                onClick={() => setSelectedComplaint(task)}
-                className="px-5 py-4 flex items-center gap-4 cursor-pointer hover:bg-gray-50 transition-colors"
-              >
-                {task.image_url && (
-                  <img
-                    src={task.image_url}
-                    alt="Task"
-                    className="w-12 h-12 object-cover rounded-md shrink-0"
-                  />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-gray-700 truncate">
-                    {task.description || 'No description'}
-                  </p>
-                  <div className="flex items-center gap-1 text-xs text-gray-400 mt-0.5">
-                    <MapPin size={10} />
-                    <span className="truncate">{task.address || 'No location'}</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-xs text-gray-300 mt-0.5">
-                    <Calendar size={10} />
-                    {new Date(task.created_at + 'Z').toLocaleDateString('en-US', {
-                      year: 'numeric', month: 'short', day: 'numeric',
-                    })}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1 items-end">
-                  <div className="flex items-center gap-1">
-                    <AlertTriangle size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${priorityStyles[task.priority] || priorityStyles.medium}`}>
-                      {task.priority?.charAt(0).toUpperCase() + task.priority?.slice(1)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Activity size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${statusStyles[task.status] || statusStyles.pending}`}>
-                      {task.status === 'in_progress' ? 'In Progress' : task.status?.charAt(0).toUpperCase() + task.status?.slice(1)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+        <div className="space-y-3">
+          {loading ? (
+            <ComplaintCardSkeleton count={3} />
+          ) : recentTasks.length === 0 ? (
+            <div className="card">
+              <EmptyState icon={ClipboardCheck} title="No tasks yet" message="When an officer assigns you a complaint, it will show up here." />
+            </div>
+          ) : (
+            recentTasks.map(task => (
+              <ComplaintCard key={task.id} complaint={task} onClick={() => setSelectedComplaint(task)} />
+            ))
+          )}
+        </div>
+      </section>
 
       {selectedComplaint && (
         <ComplaintModal

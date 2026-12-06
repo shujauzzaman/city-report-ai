@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
-import { MapPin, Calendar, AlertTriangle, Activity, CheckCircle, ImagePlus, X, FileText } from 'lucide-react'
+import { CheckCircle, CheckCircle2, ImagePlus, X, FileText, ClipboardCheck, SearchX } from 'lucide-react'
 import ComplaintModal from '../../components/shared/ComplaintModal'
 import { validateImageFile } from '../../lib/imageValidation'
-
-const priorityStyles = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
-  medium: 'bg-blue-100 text-blue-700',
-  low: 'bg-green-100 text-green-700',
-}
-
-const statusStyles = {
-  pending: 'bg-gray-100 text-gray-600',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
-}
+import ComplaintCard from '../../components/shared/ComplaintCard'
+import ComplaintFilters from '../../components/shared/ComplaintFilters'
+import PageHeader from '../../components/ui/PageHeader'
+import EmptyState from '../../components/ui/EmptyState'
+import Spinner from '../../components/ui/Spinner'
+import { ComplaintCardSkeleton } from '../../components/ui/Skeleton'
 
 // Resolution proof modal
 function ResolveModal({ task, onClose, onResolved }) {
@@ -60,7 +53,7 @@ function ResolveModal({ task, onClose, onResolved }) {
     setError('')
     setLoading(true)
 
-    const { data: { user } } = await supabase.auth.getUser()
+    await supabase.auth.getUser()
 
     // Upload proof image
     const fileExt = image.name.split('.').pop()
@@ -105,52 +98,62 @@ function ResolveModal({ task, onClose, onResolved }) {
   return (
     <div
       onClick={handleBackdrop}
-      className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center px-4"
+      className="fixed inset-0 bg-brand-dark/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
     >
-      <div className="bg-white rounded-md w-full max-w-md scrollbar-hide overflow-y-auto max-h-[90vh]">
-
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative bg-white w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] sm:max-h-[90vh] overflow-y-auto scrollbar-hide rounded-2xl shadow-pop animate-sheet-up"
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100">
-          <h2 className="text-sm font-medium text-brand-dark">Upload Resolution Proof</h2>
-          <p className="text-xs text-gray-400 mt-0.5">Provide evidence that the issue has been resolved</p>
+        <div className="px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100 flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <CheckCircle2 size={20} />
+          </span>
+          <div className="flex-1 min-w-0">
+            <h2 className="font-display text-base font-bold text-brand-dark">Mark as resolved</h2>
+            <p className="text-xs text-gray-500 mt-0.5">Upload a photo showing the issue has been fixed</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-1.5 -mr-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+            <X size={16} />
+          </button>
         </div>
 
-        <div className="px-5 py-5 space-y-4">
+        <div className="px-5 sm:px-6 py-5 space-y-5">
 
           {/* Proof image */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-3">
+            <p className="label mb-2">
               <ImagePlus size={14} className="text-brand" />
-              Resolution Proof Image <span className="text-danger">*</span>
-            </label>
+              Proof photo <span className="text-danger">*</span>
+            </p>
 
             {!imagePreview ? (
-              <div
-                onClick={() => document.getElementById('proof-input').click()}
-                className="border-2 border-dashed border-gray-300 rounded-md p-6 text-center hover:border-brand transition-colors cursor-pointer"
+              <label
+                htmlFor="proof-input"
+                className="group block border-2 border-dashed border-gray-300 rounded-xl px-4 py-8 text-center bg-gray-50/60 hover:border-brand-accent hover:bg-brand-surface/60 transition-colors cursor-pointer"
               >
-                <ImagePlus size={24} className="text-gray-300 mx-auto mb-2" />
-                <p className="text-sm text-gray-400">
-                  Click to upload proof image
+                <span className="w-11 h-11 mx-auto mb-2 rounded-2xl bg-white shadow-card text-brand flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <ImagePlus size={20} />
+                </span>
+                <p className="text-sm font-semibold text-brand">
+                  <span className="sm:hidden">Tap to take or choose a photo</span>
+                  <span className="hidden sm:inline">Click to choose a photo</span>
                 </p>
                 <input
                   id="proof-input"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleImageChange}
-                  className="hidden"
+                  className="sr-only"
                 />
-              </div>
+              </label>
             ) : (
-              <div className="relative">
-                <img
-                  src={imagePreview}
-                  alt="Proof"
-                  className="w-full h-48 object-cover rounded-md"
-                />
+              <div className="relative overflow-hidden rounded-xl">
+                <img src={imagePreview} alt="Proof" className="w-full h-48 object-cover" />
                 <button
                   onClick={() => { setImage(null); setImagePreview(null) }}
-                  className="absolute top-2 right-2 flex items-center gap-1 bg-white border border-gray-200 text-gray-500 hover:text-danger text-xs px-2 py-1 rounded-md"
+                  className="absolute top-2 right-2 btn bg-white/95 text-gray-700 hover:text-danger px-3 py-1.5 text-xs"
                 >
                   <X size={12} />
                   Remove
@@ -161,43 +164,34 @@ function ResolveModal({ task, onClose, onResolved }) {
 
           {/* Notes */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-3">
+            <p className="label mb-2">
               <FileText size={14} className="text-brand" />
-              Resolution Notes <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
+              Notes <span className="text-xs text-gray-400 font-normal">(optional)</span>
+            </p>
             <textarea
               rows={3}
-              placeholder="Describe what was done to resolve the issue..."
+              placeholder="What was done to fix the issue?"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand resize-none"
+              className="input resize-none"
             />
           </div>
 
-          {/* Error */}
-          {error && (
-            <p className="text-sm text-danger bg-red-50 border border-red-200 rounded-md px-3 py-2">
-              {error}
-            </p>
-          )}
-
+          {error && <p className="alert-error">{error}</p>}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t border-gray-100 flex gap-2">
+        <div className="px-5 sm:px-6 py-4 border-t border-gray-100 flex flex-col-reverse sm:flex-row gap-2">
+          <button onClick={onClose} className="btn btn-secondary sm:flex-1">
+            Cancel
+          </button>
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 bg-success hover:opacity-90 text-white text-sm font-medium py-2 rounded-md transition-opacity disabled:opacity-60"
+            className="btn bg-success text-white hover:bg-emerald-700 sm:flex-1"
           >
-            <CheckCircle size={14} />
-            {loading ? 'Submitting...' : 'Submit Resolution'}
-          </button>
-          <button
-            onClick={onClose}
-            className="flex-1 border border-gray-300 text-gray-500 text-sm font-medium py-2 rounded-md hover:bg-gray-50 transition-colors"
-          >
-            Cancel
+            {loading ? <Spinner size="sm" className="border-white border-t-transparent" /> : <CheckCircle size={14} />}
+            {loading ? 'Submitting...' : 'Submit resolution'}
           </button>
         </div>
 
@@ -212,6 +206,7 @@ export default function WorkerTasks() {
   const [filter, setFilter] = useState('all')
   const [selectedComplaint, setSelectedComplaint] = useState(null)
   const [resolvingTask, setResolvingTask] = useState(null)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     const fetchTasks = async () => {
@@ -239,117 +234,73 @@ export default function WorkerTasks() {
     )
   }
 
-  const filtered = filter === 'all'
-    ? tasks
-    : tasks.filter(t => t.status === filter)
+  const filtered = tasks
+    .filter(t => filter === 'all' ? true : t.status === filter)
+    .filter(t => {
+      if (!search.trim()) return true
+      const q = search.toLowerCase()
+      return t.description?.toLowerCase().includes(q) || t.address?.toLowerCase().includes(q)
+    })
+
+  const isFiltering = filter !== 'all' || search.trim()
 
   return (
     <div>
 
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-xl font-medium text-brand-dark">My Tasks</h1>
-        <p className="text-sm text-gray-500 mt-1">Complaints assigned to you</p>
-      </div>
+      <PageHeader title="My Tasks" subtitle="Complaints assigned to you. Mark them resolved with a proof photo." />
 
-      {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {['all', 'in_progress', 'resolved'].map(tab => (
-          <button
-            key={tab}
-            onClick={() => setFilter(tab)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${
-              filter === tab
-                ? 'bg-brand text-white'
-                : 'bg-white border border-gray-200 text-gray-500 hover:border-brand hover:text-brand'
-            }`}
-          >
-            {tab === 'in_progress' ? 'In Progress' : tab.charAt(0).toUpperCase() + tab.slice(1)}
-          </button>
-        ))}
-      </div>
+      <ComplaintFilters
+        search={search}
+        onSearch={setSearch}
+        filter={filter}
+        onFilter={setFilter}
+        complaints={tasks}
+        loading={loading}
+        tabs={['all', 'in_progress', 'resolved']}
+      />
 
-      {/* Tasks list */}
-      {loading ? (
-        <div className="text-center py-16">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Loading tasks...</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-md py-16 text-center">
-          <p className="text-sm text-gray-400">No tasks found.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(task => (
-            <div
+      <div className="space-y-3">
+        {loading ? (
+          <ComplaintCardSkeleton count={4} />
+        ) : filtered.length === 0 ? (
+          <div className="card">
+            {isFiltering ? (
+              <EmptyState
+                icon={SearchX}
+                title="Nothing matches"
+                message="Try a different search or status filter."
+                action={<button className="btn btn-secondary" onClick={() => { setFilter('all'); setSearch('') }}>Clear filters</button>}
+              />
+            ) : (
+              <EmptyState icon={ClipboardCheck} title="No tasks yet" message="When an officer assigns you a complaint, it will show up here." />
+            )}
+          </div>
+        ) : (
+          filtered.map(task => (
+            <ComplaintCard
               key={task.id}
+              complaint={task}
               onClick={() => setSelectedComplaint(task)}
-              className="bg-white border border-gray-200 rounded-md p-5 flex gap-4 cursor-pointer hover:border-brand hover:shadow-sm transition-all"
-            >
-              {task.image_url && (
-                <img
-                  src={task.image_url}
-                  alt="Task"
-                  className="w-20 h-20 object-cover rounded-md flex-shrink-0"
-                />
-              )}
-
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-700 line-clamp-2">
-                  {task.description || 'No description'}
-                </p>
-                <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
-                  <MapPin size={11} />
-                  <span className="truncate">{task.address || 'No location'}</span>
-                </div>
-                <div className="flex items-center gap-1 text-xs text-gray-300 mt-0.5">
-                  <Calendar size={11} />
-                  {new Date(task.created_at + 'Z').toLocaleDateString('en-US', {
-                    year: 'numeric', month: 'short', day: 'numeric',
-                  })}
-                </div>
-
-                <div className="flex items-center justify-between mt-2">
-                  <div className="flex gap-2">
-                    <div className="flex items-center gap-1">
-                      <AlertTriangle size={10} className="text-gray-400" />
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${priorityStyles[task.priority] || priorityStyles.medium}`}>
-                        {task.priority?.charAt(0).toUpperCase() + task.priority?.slice(1)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Activity size={10} className="text-gray-400" />
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${statusStyles[task.status] || statusStyles.pending}`}>
-                        {task.status === 'in_progress' ? 'In Progress' : task.status?.charAt(0).toUpperCase() + task.status?.slice(1)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Mark resolved button */}
-                  {task.status !== 'resolved' && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setResolvingTask(task) }}
-                      className="flex items-center gap-1.5 text-xs font-medium text-success border border-success px-2 py-1 rounded-md hover:bg-emerald-50 transition-colors"
-                    >
-                      <CheckCircle size={12} />
-                      Mark resolved
-                    </button>
-                  )}
-
-                  {/* Resolved indicator */}
-                  {task.status === 'resolved' && task.resolution_proof_url && (
-                    <span className="text-xs text-success flex items-center gap-1">
-                      <CheckCircle size={12} />
-                      Proof uploaded
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+              footer={
+                task.status !== 'resolved' ? (
+                  <button
+                    onClick={() => setResolvingTask(task)}
+                    className="btn bg-success text-white hover:bg-emerald-700 w-full sm:w-auto py-2"
+                  >
+                    <CheckCircle size={14} />
+                    Mark resolved
+                  </button>
+                ) : task.resolution_proof_url ? (
+                  <span className="text-xs font-medium text-success flex items-center gap-1 py-1">
+                    <CheckCircle size={13} />
+                    Proof uploaded
+                  </span>
+                ) : null
+              }
+            />
+          ))
+        )}
+      </div>
 
       {/* Complaint detail modal */}
       {selectedComplaint && (

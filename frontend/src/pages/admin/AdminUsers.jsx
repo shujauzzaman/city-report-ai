@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { Users, Shield, Wrench, UserPlus, Eye, EyeOff, Copy, Check } from 'lucide-react'
+import { Users, Shield, Wrench, UserPlus, Eye, EyeOff, Copy, Check, ChevronRight, KeyRound } from 'lucide-react'
+import PageHeader from '../../components/ui/PageHeader'
+import Spinner from '../../components/ui/Spinner'
 
 const CATEGORIES = [
-  { role: 'citizen', label: 'Citizens', icon: Users, color: 'text-blue-500' },
-  { role: 'officer', label: 'Officers', icon: Shield, color: 'text-purple-500' },
-  { role: 'worker',  label: 'Workers',  icon: Wrench, color: 'text-amber-500' },
+  { role: 'citizen', label: 'Citizens', icon: Users, chip: 'bg-blue-50 text-blue-600' },
+  { role: 'officer', label: 'Officers', icon: Shield, chip: 'bg-purple-50 text-purple-600' },
+  { role: 'worker',  label: 'Workers',  icon: Wrench, chip: 'bg-amber-50 text-amber-600' },
 ]
 
 const DEPARTMENTS = ['Infrastructure', 'Municipal', 'Traffic']
 
-const inputClass =
-  'border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand'
+const inputClass = 'input'
 
 const generatePassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
@@ -162,58 +163,61 @@ export default function AdminUsers() {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-xl font-medium text-brand-dark">User Management</h1>
-        <p className="text-sm text-gray-500 mt-1">View and manage registered users</p>
-      </div>
+      <PageHeader title="User Management" subtitle="View registered users and manage staff accounts" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {CATEGORIES.map(({ role: cat, label, icon: Icon, color }) => (
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        {CATEGORIES.map(({ role: cat, label, icon: Icon, chip }) => (
           <button
             key={cat}
             onClick={() => navigate(`/a/users/${cat}`)}
-            className="bg-white border border-gray-200 rounded-md p-5 text-left hover:border-brand hover:shadow-sm transition-all"
+            className="card-clickable group p-4 sm:p-5 text-left flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
           >
-            <div className="flex items-center gap-2 mb-2">
-              <Icon size={14} className={color} />
-              <p className="text-xs text-gray-400 uppercase tracking-wide">{label}</p>
-            </div>
-            <p className="text-3xl font-medium text-brand">
-              {loading ? '—' : (counts[cat] || 0)}
-            </p>
+            <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${chip}`}>
+              <Icon size={20} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-xs font-medium text-gray-500">{label}</span>
+              {loading
+                ? <span className="block h-7 w-10 mt-1 rounded-md bg-gray-100 animate-pulse" />
+                : <span className="block font-display text-2xl sm:text-3xl font-bold text-brand-dark leading-tight">{counts[cat] || 0}</span>}
+            </span>
+            <ChevronRight size={16} className="text-gray-300 group-hover:text-brand group-hover:translate-x-0.5 transition-all" />
           </button>
         ))}
       </div>
 
       {/* Create / change staff */}
-      <div className="bg-white border border-gray-200 rounded-md p-5 mt-8">
-        <div className="flex items-center gap-2 mb-3">
-          <UserPlus size={15} className="text-brand" />
-          <h2 className="text-sm font-medium text-brand-dark">Staff accounts</h2>
+      <div className="card p-4 sm:p-6 mt-6">
+        <div className="flex items-start gap-3 mb-4">
+          <span className="w-9 h-9 rounded-lg bg-brand-surface text-brand flex items-center justify-center shrink-0">
+            <UserPlus size={17} />
+          </span>
+          <div>
+            <h2 className="font-display text-base font-semibold text-brand-dark">Staff accounts</h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {mode === 'create'
+                ? 'Create a login for a new officer or worker. You send them the email and password yourself.'
+                : 'Change the role of someone who already has an account.'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex gap-2 mb-3">
+        <div className="inline-flex p-1 rounded-lg bg-gray-100 mb-4">
           {[['create', 'New account'], ['change', 'Existing account']].map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => switchMode(key)}
-              className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${
+              className={`text-xs font-medium px-3 py-1.5 rounded-md transition-all ${
                 mode === key
-                  ? 'bg-brand text-white'
-                  : 'bg-white border border-gray-200 text-gray-500 hover:border-brand hover:text-brand'
+                  ? 'bg-white text-brand-dark shadow-card'
+                  : 'text-gray-500 hover:text-gray-800'
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-
-        <p className="text-xs text-gray-400 mb-4">
-          {mode === 'create'
-            ? 'Create a login for a new officer or worker. You send them the email and password yourself.'
-            : 'Change the role of someone who already has an account.'}
-        </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="flex flex-col md:flex-row gap-3">
@@ -254,8 +258,9 @@ export default function AdminUsers() {
             <button
               type="button"
               onClick={() => { setPassword(generatePassword()); setShowPassword(true) }}
-              className="text-xs text-brand hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"
             >
+              <KeyRound size={12} />
               Generate a password
             </button>
           )}
@@ -286,8 +291,9 @@ export default function AdminUsers() {
             <button
               type="submit"
               disabled={saving}
-              className="bg-brand hover:bg-brand-accent text-white text-sm font-medium px-5 py-2 rounded-md transition-colors disabled:opacity-60"
+              className="btn btn-primary md:ml-auto"
             >
+              {saving && <Spinner size="sm" className="border-white border-t-transparent" />}
               {saving
                 ? (mode === 'create' ? 'Creating...' : 'Saving...')
                 : (mode === 'create' ? 'Create account' : 'Save role')}
@@ -297,7 +303,7 @@ export default function AdminUsers() {
 
         {message && (
           <p
-            className={`mt-3 text-sm rounded-md px-3 py-2 border ${
+            className={`mt-4 text-sm rounded-lg px-3 py-2 border ${
               message.type === 'success'
                 ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
                 : 'text-red-600 bg-red-50 border-red-200'
@@ -308,18 +314,18 @@ export default function AdminUsers() {
         )}
 
         {created && (
-          <div className="mt-4 bg-brand-surface border border-brand-light rounded-md p-4">
+          <div className="mt-4 bg-brand-surface border border-brand-light rounded-xl p-4">
             <p className="text-xs text-gray-500 mb-2">
               Send these login details to the person yourself. The password is only shown here, now.
             </p>
-            <div className="text-sm text-brand-dark space-y-0.5">
+            <div className="text-sm text-brand-dark space-y-0.5 break-all">
               <p>Email: <span className="font-medium">{created.email}</span></p>
               <p>Password: <span className="font-medium">{created.password}</span></p>
             </div>
             <button
               type="button"
               onClick={handleCopy}
-              className="mt-3 flex items-center gap-1.5 text-xs font-medium text-brand border border-brand-light bg-white hover:bg-brand hover:text-white px-3 py-1.5 rounded-md transition-colors"
+              className="mt-3 btn btn-soft py-2 text-xs"
             >
               {copied ? <Check size={12} /> : <Copy size={12} />}
               {copied ? 'Copied' : 'Copy login details'}

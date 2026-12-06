@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -7,31 +7,99 @@
   --color-brand-accent:  #2E9E50;
   --color-brand-light:   #A8D5B5;
   --color-brand-surface: #EBF5EE;
+  --color-brand-border:  #1A6B33;   /* divider on the dark sidebar */
 
   --color-danger:        #E24B4A;
   --color-success:       #2E9E50;
   --color-warning:       #EF9F27;
 
   --font-sans:           'Inter', system-ui, sans-serif;
+  --font-display:        'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+
+  /* Elevation scale: cards rest on card, lift to card-hover, overlays use pop */
+  --shadow-card:       0 1px 2px rgb(10 61 31 / 0.04), 0 1px 3px rgb(10 61 31 / 0.06);
+  --shadow-card-hover: 0 4px 12px rgb(10 61 31 / 0.08), 0 2px 4px rgb(10 61 31 / 0.05);
+  --shadow-pop:        0 12px 32px rgb(10 61 31 / 0.16), 0 4px 8px rgb(10 61 31 / 0.06);
+
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-sheet-up: sheet-up 0.25s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(24px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
 }
 
+/*
+  Design rules used across the app:
+  - Radius: cards and panels rounded-xl, controls (buttons, inputs, badges) rounded-lg
+  - Headings use font-display; body text stays Inter
+  - Prefer these classes over re-typing the same utilities on every page
+*/
 @layer components {
 
-  /* Base card */
+  /* Cards */
   .card {
-    @apply bg-white border border-gray-200 rounded-md;
+    @apply bg-white border border-gray-200/80 rounded-xl shadow-card;
   }
-
-  /* Card with hover lift */
   .card-hover {
-    @apply bg-white border border-gray-200 rounded-md hover:shadow-md hover:-translate-y-0.5 transition-all duration-200;
+    @apply bg-white border border-gray-200/80 rounded-xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200;
   }
-
-  /* Card with clickable border highlight */
   .card-clickable {
-    @apply bg-white border border-gray-200 rounded-md cursor-pointer hover:border-brand hover:shadow-sm transition-all duration-200;
+    @apply bg-white border border-gray-200/80 rounded-xl shadow-card cursor-pointer hover:border-brand-light hover:shadow-card-hover transition-all duration-200;
   }
 
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2.5 rounded-lg transition-all duration-150 whitespace-nowrap
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2
+      active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply bg-brand text-white shadow-sm hover:bg-brand-accent;
+  }
+  .btn-secondary {
+    @apply bg-white text-gray-600 border border-gray-300 hover:bg-gray-50 hover:text-gray-800;
+  }
+  .btn-soft {
+    @apply bg-brand-surface text-brand border border-brand-light hover:bg-brand hover:text-white hover:border-brand;
+  }
+
+  /* Form controls */
+  .label {
+    @apply flex items-center gap-2 text-sm font-medium text-gray-700;
+  }
+  .input {
+    @apply w-full bg-white border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-800 placeholder:text-gray-400
+      focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand transition-colors;
+  }
+
+  /* Small pill used for priority, status and tags */
+  .badge {
+    @apply inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-lg whitespace-nowrap;
+  }
+
+  /* Small uppercase label above a heading or value */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-widest;
+  }
+
+  /* Alerts */
+  .alert-error {
+    @apply text-sm text-danger bg-red-50 border border-red-200 rounded-lg px-3 py-2;
+  }
+
+  /* Faint city-block grid used behind dark brand surfaces */
+  .bg-city-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
 }
 
 .scrollbar-hide {
@@ -40,4 +108,11 @@
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

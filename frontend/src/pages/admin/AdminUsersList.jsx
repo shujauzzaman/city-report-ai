@@ -1,15 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { ArrowLeft, Users, Shield, Wrench, Search, X } from 'lucide-react'
+import { ArrowLeft, Users, Shield, Wrench, Search, X, UserX } from 'lucide-react'
+import PageHeader from '../../components/ui/PageHeader'
+import EmptyState from '../../components/ui/EmptyState'
+import { Skeleton } from '../../components/ui/Skeleton'
 
 const LIMIT = 10
 
 const ROLE_META = {
-  citizen: { label: 'Citizens', icon: Users,  color: 'text-blue-500'   },
-  officer: { label: 'Officers', icon: Shield, color: 'text-purple-500' },
-  worker:  { label: 'Workers',  icon: Wrench, color: 'text-amber-500'  },
+  citizen: { label: 'Citizens', icon: Users,  chip: 'bg-blue-50 text-blue-600'     },
+  officer: { label: 'Officers', icon: Shield, chip: 'bg-purple-50 text-purple-600' },
+  worker:  { label: 'Workers',  icon: Wrench, chip: 'bg-amber-50 text-amber-600'   },
 }
+
+const initials = (u) =>
+  (u.full_name?.trim()
+    ? u.full_name.trim().split(/\s+/).map(n => n[0]).join('').slice(0, 2)
+    : u.email?.charAt(0) || '?'
+  ).toUpperCase()
 
 export default function AdminUsersList() {
   const { role } = useParams()
@@ -81,90 +90,99 @@ export default function AdminUsersList() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
-        <button
-          onClick={() => navigate('/a/users')}
-          className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-brand transition-colors mb-4"
-        >
-          <ArrowLeft size={15} />
-          Back to Users
-        </button>
-        <div className="flex items-center gap-2">
-          <Icon size={18} className={meta.color} />
-          <h1 className="text-xl font-medium text-brand-dark">{meta.label}</h1>
-        </div>
-        <p className="text-sm text-gray-500 mt-1">
-          {loading ? '—' : filtered.length} {meta.label.toLowerCase()} found
-        </p>
-      </div>
+      <button
+        onClick={() => navigate('/a/users')}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-brand transition-colors mb-4 group"
+      >
+        <ArrowLeft size={15} className="group-hover:-translate-x-0.5 transition-transform" />
+        Back to users
+      </button>
+
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-3">
+            <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${meta.chip}`}>
+              <Icon size={20} />
+            </span>
+            {meta.label}
+          </span>
+        }
+        docTitle={meta.label}
+        subtitle={`${loading ? '–' : filtered.length} ${meta.label.toLowerCase()} found`}
+      />
 
       {/* Search */}
-      <div className="relative mb-4">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          placeholder={`Search by name or email...`}
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setVisibleCount(LIMIT) }}
-          className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand bg-white"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          >
-            <X size={14} />
-          </button>
-        )}
+      <div className="card p-3 sm:p-4 mb-4">
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setVisibleCount(LIMIT) }}
+            className="input pl-9 pr-9"
+          />
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* List */}
       {loading ? (
-        <div className="text-center py-16">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Loading {meta.label.toLowerCase()}...</p>
+        <div className="space-y-3">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="card p-4 flex items-center gap-3">
+              <Skeleton className="w-10 h-10 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-56" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-md py-16 text-center">
-          <p className="text-sm text-gray-400">No {meta.label.toLowerCase()} found.</p>
+        <div className="card">
+          <EmptyState icon={UserX} title={`No ${meta.label.toLowerCase()} found`} message={search ? 'Try a different name or email.' : undefined} />
         </div>
       ) : (
         <div className="space-y-3">
           {visible.map(user => (
             <div
               key={user.id}
-              className={`bg-white border border-gray-200 rounded-md p-5 flex items-center justify-between transition-all ${user.is_disabled ? 'opacity-60' : ''}`}
+              className={`card p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 transition-all ${user.is_disabled ? 'bg-gray-50' : ''}`}
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-brand-surface rounded-full flex items-center justify-center shrink-0">
-                  <Icon size={15} className={meta.color} />
+              <div className={`flex items-center gap-3 flex-1 min-w-0 ${user.is_disabled ? 'opacity-60' : ''}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold ${meta.chip}`}>
+                  {initials(user)}
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-brand-dark">
-                    {user.full_name || 'Unnamed User'}
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-brand-dark truncate">
+                    {user.full_name || 'Unnamed user'}
                   </p>
-                  <p className="text-xs text-gray-400 mt-0.5">{user.email || '—'}</p>
-                  {user.department && (
-                    <p className="text-xs text-gray-400">{user.department}</p>
-                  )}
+                  <p className="text-xs text-gray-500 truncate">{user.email || '—'}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span className={`badge ${user.is_disabled ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${user.is_disabled ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                      {user.is_disabled ? 'Disabled' : 'Active'}
+                    </span>
+                    {user.department && <span className="badge bg-gray-100 text-gray-600">{user.department}</span>}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
-                {/* Status indicator */}
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${user.is_disabled ? 'bg-red-400' : 'bg-emerald-400'}`} />
-                  <span className={`text-xs ${user.is_disabled ? 'text-red-500' : 'text-emerald-500'}`}>
-                    {user.is_disabled ? 'Disabled' : 'Active'}
-                  </span>
-                </div>
-
+              <div className="flex gap-2 sm:shrink-0">
                 {/* Make staff / change role */}
                 {user.email && (
                   <button
                     onClick={() => navigate('/a/users', { state: { email: user.email } })}
-                    className="text-xs font-medium px-3 py-1.5 rounded-md text-brand border border-brand-light hover:bg-brand-surface transition-colors"
+                    className="btn btn-soft flex-1 sm:flex-none py-2 text-xs"
                   >
                     {role === 'citizen' ? 'Make staff' : 'Change role'}
                   </button>
@@ -174,14 +192,14 @@ export default function AdminUsersList() {
                 <button
                   onClick={(e) => handleToggle(e, user)}
                   disabled={togglingId === user.id}
-                  className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors disabled:opacity-60 ${
+                  className={`btn flex-1 sm:flex-none py-2 text-xs ${
                     confirmId === user.id
                       ? user.is_disabled
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-danger text-white'
+                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        : 'bg-danger text-white hover:bg-red-600'
                       : user.is_disabled
-                        ? 'text-emerald-600 border border-emerald-300 hover:bg-emerald-50'
-                        : 'text-danger border border-danger hover:bg-red-50'
+                        ? 'bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-50'
+                        : 'bg-white text-danger border border-red-200 hover:bg-red-50'
                   }`}
                 >
                   {togglingId === user.id
@@ -198,7 +216,7 @@ export default function AdminUsersList() {
           {visibleCount < filtered.length && (
             <button
               onClick={() => setVisibleCount(v => v + LIMIT)}
-              className="w-full py-2.5 text-sm text-brand font-medium border border-brand-light bg-brand-surface hover:bg-brand hover:text-white rounded-md transition-colors"
+              className="btn btn-soft w-full"
             >
               Load {Math.min(LIMIT, filtered.length - visibleCount)} more
             </button>

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import ComplaintModal from '../../components/shared/ComplaintModal'
-import { Search, X, Download, MapPin, Calendar } from 'lucide-react'
+import { Search, X, Download, MapPin, BarChart3, Clock, Loader, CheckCircle2, SearchX } from 'lucide-react'
+import ComplaintCard from '../../components/shared/ComplaintCard'
+import PageHeader from '../../components/ui/PageHeader'
+import StatCard from '../../components/ui/StatCard'
+import EmptyState from '../../components/ui/EmptyState'
+import { ComplaintCardSkeleton } from '../../components/ui/Skeleton'
 
 const COLUMNS =
   'id, description, status, priority, address, latitude, longitude, image_url, department, created_at, citizen_id, assigned_worker_id, resolution_proof_url, resolution_notes, issue_type, hazard_level, detection_confidence, box_x1, box_y1, box_x2, box_y2'
@@ -23,22 +28,6 @@ const issueLabels = {
 }
 const issueLabel = (t) => issueLabels[t] || t || 'Not identified'
 
-const statusStyles = {
-  pending: 'bg-gray-100 text-gray-600',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
-}
-const statusLabels = { pending: 'Pending', in_progress: 'In Progress', resolved: 'Resolved' }
-
-const priorityStyles = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
-  medium: 'bg-blue-100 text-blue-700',
-  low: 'bg-green-100 text-green-700',
-}
-
-const inputClass =
-  'border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand'
 
 // Read a whole table, 1000 rows at a time (the server returns at most 1000 per request)
 const fetchAll = async (table, columns) => {
@@ -270,43 +259,51 @@ export default function AdminReports() {
 
   return (
     <div>
-
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-xl font-medium text-brand-dark">Reports</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Find complaints and see which areas have the most
-        </p>
-      </div>
+      <PageHeader
+        title="Reports"
+        subtitle="Find complaints and see which areas have the most"
+        actions={
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={filtered.length === 0}
+            className="btn btn-primary"
+          >
+            <Download size={15} />
+            Download report
+          </button>
+        }
+      />
 
       {/* Search and filters */}
-      <div className="bg-white border border-gray-200 rounded-md p-4 mb-6 space-y-3">
+      <div className="card p-3 sm:p-4 mb-6 space-y-3">
         <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             placeholder="Search by area, road, address, name or email..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setVisible(LIST_STEP) }}
-            className="w-full pl-9 pr-9 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand bg-white"
+            className="input pl-9 pr-9"
           />
           {search && (
             <button
               onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"
             >
               <X size={14} />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">Department</label>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end gap-3">
+          <div className="col-span-2 sm:col-span-1 sm:w-52">
+            <label className="block eyebrow text-gray-400 mb-1">Department</label>
             <select
               value={department}
               onChange={(e) => { setDepartment(e.target.value); setVisible(LIST_STEP) }}
-              className={inputClass}
+              className="input"
             >
               <option value="">All departments</option>
               {DEPARTMENTS.map((d) => (
@@ -315,23 +312,23 @@ export default function AdminReports() {
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">From</label>
+          <div className="min-w-0 sm:w-44">
+            <label className="block eyebrow text-gray-400 mb-1">From</label>
             <input
               type="date"
               value={from}
               onChange={(e) => { setFrom(e.target.value); setVisible(LIST_STEP) }}
-              className={inputClass}
+              className="input"
             />
           </div>
 
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">To</label>
+          <div className="min-w-0 sm:w-44">
+            <label className="block eyebrow text-gray-400 mb-1">To</label>
             <input
               type="date"
               value={to}
               onChange={(e) => { setTo(e.target.value); setVisible(LIST_STEP) }}
-              className={inputClass}
+              className="input"
             />
           </div>
 
@@ -339,157 +336,141 @@ export default function AdminReports() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-xs text-brand hover:underline pb-2.5"
+              className="col-span-2 sm:col-span-1 btn btn-secondary py-2.5"
             >
+              <X size={14} />
               Clear filters
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={filtered.length === 0}
-            className="sm:ml-auto flex items-center gap-2 bg-brand hover:bg-brand-accent text-white text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Download size={14} />
-            Download report
-          </button>
         </div>
       </div>
 
       {/* Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {[
-          ['Total', stats.total],
-          ['Pending', stats.pending],
-          ['In Progress', stats.in_progress],
-          ['Resolved', stats.resolved],
-        ].map(([label, value]) => (
-          <div key={label} className="bg-white border border-gray-200 rounded-md p-5">
-            <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">{label}</p>
-            <p className="text-3xl font-medium text-brand">{loading ? '—' : value}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+        <StatCard label="Total" value={stats.total} icon={BarChart3} tone="brand" loading={loading} />
+        <StatCard label="Pending" value={stats.pending} icon={Clock} tone="info" loading={loading} />
+        <StatCard label="In progress" value={stats.in_progress} icon={Loader} tone="warning" loading={loading} />
+        <StatCard label="Resolved" value={stats.resolved} icon={CheckCircle2} tone="success" loading={loading} />
       </div>
 
       {loading ? (
-        <div className="text-center py-16">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Loading report...</p>
-        </div>
+        <div className="space-y-3"><ComplaintCardSkeleton count={3} /></div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-md py-16 text-center">
-          <p className="text-sm text-gray-400">{emptyMessage}</p>
+        <div className="card">
+          <EmptyState icon={SearchX} title="No complaints" message={emptyMessage} />
         </div>
       ) : (
         <>
           {/* Areas ranked by number of complaints */}
-          <div className="mb-8">
-            <h2 className="text-sm font-medium text-brand-dark mb-1">Areas with the most complaints</h2>
-            <p className="text-xs text-gray-400 mb-3">
-              Each area is about 1 km across. Click an area to see its details.
+          <section className="mb-8">
+            <h2 className="font-display text-base font-semibold text-brand-dark">Areas with the most complaints</h2>
+            <p className="text-xs text-gray-500 mt-0.5 mb-3">
+              Each area is about 1 km across. Select an area to see its details.
             </p>
 
-            <div className="space-y-2">
-              {shownAreas.map((a, i) => (
-                <button
-                  key={a.key}
-                  type="button"
-                  onClick={() => { setSelectedKey(selectedKey === a.key ? null : a.key); setVisible(LIST_STEP) }}
-                  className={`w-full text-left bg-white border rounded-md p-4 transition-all ${
-                    selectedKey === a.key
-                      ? 'border-brand shadow-sm'
-                      : 'border-gray-200 hover:border-brand'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="text-sm text-gray-400 w-6 shrink-0">{i + 1}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-sm font-medium text-brand-dark truncate">{a.name}</p>
-                        <p className="text-sm font-medium text-brand shrink-0">{a.total}</p>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              {shownAreas.map((a, i) => {
+                const active = selectedKey === a.key
+                return (
+                  <button
+                    key={a.key}
+                    type="button"
+                    onClick={() => { setSelectedKey(active ? null : a.key); setVisible(LIST_STEP) }}
+                    className={`w-full text-left card p-4 transition-all ${
+                      active ? 'border-brand ring-2 ring-brand-light/60' : 'hover:border-brand-light hover:shadow-card-hover'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                        i < 3 ? 'bg-brand text-white' : 'bg-gray-100 text-gray-500'
+                      }`}>
+                        {i + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-sm font-semibold text-brand-dark truncate">{a.name}</p>
+                          <p className="font-display text-base font-bold text-brand shrink-0">{a.total}</p>
+                        </div>
+                        <div className="h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
+                          <div
+                            className="h-full bg-brand-accent rounded-full"
+                            style={{ width: `${(a.total / maxTotal) * 100}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-gray-500 mt-2">
+                          {a.pending} pending · {a.in_progress} in progress · {a.resolved} resolved
+                        </p>
                       </div>
-                      <div className="h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
-                        <div
-                          className="h-full bg-brand rounded-full"
-                          style={{ width: `${(a.total / maxTotal) * 100}%` }}
-                        />
-                      </div>
-                      <p className="text-xs text-gray-400 mt-2">
-                        {a.pending} pending · {a.in_progress} in progress · {a.resolved} resolved
-                      </p>
                     </div>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                )
+              })}
             </div>
 
             {areas.length > AREAS_SHOWN && (
               <button
                 type="button"
                 onClick={() => setShowAllAreas((s) => !s)}
-                className="mt-3 text-xs text-brand font-medium hover:underline"
+                className="mt-3 text-sm text-brand font-medium hover:underline"
               >
                 {showAllAreas ? 'Show fewer areas' : `Show all ${areas.length} areas`}
               </button>
             )}
-          </div>
+          </section>
 
-          {/* Details of the clicked area */}
+          {/* Details of the selected area */}
           {selectedArea && (
-            <div className="bg-white border border-brand rounded-md p-5 mb-8">
+            <section className="relative overflow-hidden card border-brand-light p-5 mb-8 animate-fade-up">
               <div className="flex items-start justify-between gap-3 mb-4">
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-400 uppercase tracking-wide">Selected area</p>
-                  <p className="text-sm font-medium text-brand-dark">{selectedArea.name}</p>
-                  {selectedArea.lat != null && (
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      GPS: {selectedArea.lat.toFixed(5)}, {selectedArea.lon.toFixed(5)}
-                    </p>
-                  )}
+                <div className="min-w-0 flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-lg bg-brand-surface text-brand flex items-center justify-center shrink-0">
+                    <MapPin size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="eyebrow text-gray-400">Selected area</p>
+                    <p className="font-display text-sm font-semibold text-brand-dark">{selectedArea.name}</p>
+                    {selectedArea.lat != null && (
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        GPS: {selectedArea.lat.toFixed(5)}, {selectedArea.lon.toFixed(5)}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedKey(null)}
                   aria-label="Close area details"
-                  className="text-gray-400 hover:text-gray-600"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">By issue type</p>
-                  <div className="space-y-1.5">
-                    {breakdown(selectedArea.items, (c) => issueLabel(c.issue_type)).map(([name, n]) => (
-                      <div key={name} className="flex justify-between text-sm text-gray-700">
-                        <span>{name}</span>
-                        <span className="font-medium">{n}</span>
-                      </div>
-                    ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  ['By issue type', (c) => issueLabel(c.issue_type)],
+                  ['By department', (c) => c.department || 'Not set'],
+                ].map(([title, fn]) => (
+                  <div key={title} className="rounded-lg bg-gray-50 p-3">
+                    <p className="eyebrow text-gray-400 mb-2">{title}</p>
+                    <div className="space-y-1.5">
+                      {breakdown(selectedArea.items, fn).map(([name, n]) => (
+                        <div key={name} className="flex justify-between text-sm text-gray-700">
+                          <span>{name}</span>
+                          <span className="font-semibold">{n}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-400 uppercase tracking-wide mb-2">By department</p>
-                  <div className="space-y-1.5">
-                    {breakdown(selectedArea.items, (c) => c.department || 'Not set').map(([name, n]) => (
-                      <div key={name} className="flex justify-between text-sm text-gray-700">
-                        <span>{name}</span>
-                        <span className="font-medium">{n}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                ))}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Complaints */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-medium text-brand-dark">
+          <section>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className="font-display text-base font-semibold text-brand-dark min-w-0 truncate">
                 {selectedArea
                   ? `Complaints in ${selectedArea.name} (${listed.length})`
                   : `Complaints (${listed.length})`}
@@ -498,7 +479,7 @@ export default function AdminReports() {
                 <button
                   type="button"
                   onClick={() => setSelectedKey(null)}
-                  className="text-xs text-brand font-medium hover:underline"
+                  className="text-sm text-brand font-medium hover:underline shrink-0"
                 >
                   Show all
                 </button>
@@ -509,52 +490,21 @@ export default function AdminReports() {
               {listed.slice(0, visible).map((c) => {
                 const citizen = citizens[c.citizen_id]
                 return (
-                  <div
+                  <ComplaintCard
                     key={c.id}
+                    complaint={c}
                     onClick={() => setSelectedComplaint(c)}
-                    className="bg-white border border-gray-200 rounded-md p-4 flex gap-4 cursor-pointer hover:border-brand hover:shadow-sm transition-all"
-                  >
-                    {c.image_url && (
-                      <img
-                        src={c.image_url}
-                        alt="Complaint"
-                        className="w-16 h-16 object-cover rounded-md shrink-0"
-                      />
-                    )}
-
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-700 line-clamp-2">
-                        {c.description || 'No written description'}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1 truncate">
-                        Reported by {citizen?.full_name || 'Unknown citizen'} · {citizen?.email || '—'}
-                      </p>
-                      <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
-                        <MapPin size={11} className="shrink-0" />
-                        <span className="truncate">{c.address || 'No location'}</span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-brand-surface text-brand border border-brand-light">
+                    extra={
+                      <>
+                        <span className="badge bg-white text-brand border border-brand-light">
                           {c.department || 'No department'}
                         </span>
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${priorityStyles[c.priority] || 'bg-gray-100 text-gray-500'}`}>
-                          {c.priority
-                            ? c.priority.charAt(0).toUpperCase() + c.priority.slice(1)
-                            : 'Under review'}
+                        <span className="w-full text-xs text-gray-500 truncate">
+                          Reported by {citizen?.full_name || 'Unknown citizen'} · {citizen?.email || '—'}
                         </span>
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${statusStyles[c.status] || statusStyles.pending}`}>
-                          {statusLabels[c.status] || c.status}
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-gray-300">
-                          <Calendar size={10} />
-                          {new Date(c.created_at + 'Z').toLocaleDateString('en-US', {
-                            year: 'numeric', month: 'short', day: 'numeric',
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                      </>
+                    }
+                  />
                 )
               })}
             </div>
@@ -563,12 +513,12 @@ export default function AdminReports() {
               <button
                 type="button"
                 onClick={() => setVisible((v) => v + LIST_STEP)}
-                className="w-full mt-3 py-2.5 text-sm text-brand font-medium border border-brand-light bg-brand-surface hover:bg-brand hover:text-white rounded-md transition-colors"
+                className="btn btn-soft w-full mt-3"
               >
                 Load {Math.min(LIST_STEP, listed.length - visible)} more
               </button>
             )}
-          </div>
+          </section>
         </>
       )}
 

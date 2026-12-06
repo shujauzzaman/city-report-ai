@@ -1,9 +1,85 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { ImagePlus, MapPin, FileText, X, Navigation, Send, Mic } from 'lucide-react'
+import { ImagePlus, MapPin, FileText, X, Navigation, Send, Mic, Sparkles, Camera, Cpu, Building2, Bell, Lightbulb } from 'lucide-react'
+import PageHeader from '../../components/ui/PageHeader'
+import Spinner from '../../components/ui/Spinner'
 import { validateImageFile, MAX_IMAGE_MB } from '../../lib/imageValidation'
 import VoiceRecorder from '../../components/shared/VoiceRecorder'
+
+// Numbered card wrapping one part of the form
+function Section({ step, icon: Icon, title, hint, required, children }) {
+  return (
+  <section className="card p-4 sm:p-6">
+    <div className="flex items-start gap-3 mb-4">
+      <span className="w-8 h-8 rounded-lg bg-brand-surface text-brand flex items-center justify-center shrink-0">
+        <Icon size={16} />
+      </span>
+      <div className="min-w-0">
+        <h2 className="font-display text-sm sm:text-base font-semibold text-brand-dark">
+          <span className="text-brand-accent mr-1">{step}.</span>
+          {title} {required && <span className="text-danger">*</span>}
+        </h2>
+        {hint && <p className="text-xs text-gray-500 mt-0.5">{hint}</p>}
+      </div>
+    </div>
+    {children}
+  </section>
+)
+}
+
+const NEXT_STEPS = [
+  { icon: Cpu, title: 'AI checks the photo', text: 'It identifies the issue and suggests how hazardous it is.' },
+  { icon: Building2, title: 'Routed to a department', text: 'Infrastructure, Municipal or Traffic, based on the issue.' },
+  { icon: Bell, title: 'You get updates', text: 'We notify you as an officer reviews and resolves it.' },
+]
+
+const PHOTO_TIPS = [
+  'Show the whole problem, not just a close-up',
+  'Take it in daylight if you can',
+  'Include a landmark so the crew can find it',
+]
+
+// Help panel beside the form on large screens
+function SubmitAside() {
+  return (
+    <aside className="hidden lg:block sticky top-6 space-y-4">
+      <div className="relative overflow-hidden rounded-xl bg-brand-dark text-white p-5">
+        <div className="absolute inset-0 bg-city-grid" aria-hidden="true" />
+        <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-brand-accent/30 blur-2xl" aria-hidden="true" />
+        <p className="relative eyebrow text-brand-light mb-4">What happens next</p>
+        <ol className="relative space-y-4">
+          {NEXT_STEPS.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex gap-3">
+              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                <Icon size={15} />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{title}</p>
+                <p className="text-xs text-brand-light/90 mt-0.5 leading-relaxed">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="card p-5">
+        <p className="flex items-center gap-2 font-display text-sm font-semibold text-brand-dark mb-3">
+          <Lightbulb size={15} className="text-warning" />
+          Tips for a good photo
+        </p>
+        <ul className="space-y-2">
+          {PHOTO_TIPS.map(tip => (
+            <li key={tip} className="flex gap-2 text-xs text-gray-600 leading-relaxed">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-accent mt-1.5 shrink-0" />
+              {tip}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  )
+}
 
 export default function SubmitComplaint() {
   const navigate = useNavigate()
@@ -228,171 +304,140 @@ export default function SubmitComplaint() {
     navigate('/c/complaints')
   }
 
+  const busy = loading || analyzing
+
   return (
     <div>
+      <PageHeader
+        eyebrow="New report"
+        title="Submit a Complaint"
+        subtitle="Add a photo and location. Our AI identifies the issue and sends it to the right department."
+      />
 
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-xl font-medium text-brand-dark">Submit a Complaint</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Report an issue in your city with an image and location
-        </p>
-      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] items-start">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-
-        {/* US1 — Image upload */}
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-3">
-            <ImagePlus size={15} className="text-brand" />
-            Issue Image <span className="text-danger">*</span>
-          </label>
-
+        {/* US1: Image upload */}
+        <Section step={1} icon={Camera} title="Photo of the issue" hint={`JPG, PNG or WebP · up to ${MAX_IMAGE_MB}MB`} required>
           {!imagePreview ? (
-            <div
+            <label
+              htmlFor="image-input"
               onDrop={handleImageDrop}
               onDragOver={(e) => e.preventDefault()}
-              onClick={() => document.getElementById('image-input').click()}
-              className="border-2 border-dashed border-gray-300 rounded-md p-8 text-center hover:border-brand transition-colors cursor-pointer"
+              className="group block border-2 border-dashed border-gray-300 rounded-xl px-4 py-10 text-center bg-gray-50/60 hover:border-brand-accent hover:bg-brand-surface/60 transition-colors cursor-pointer"
             >
-              <ImagePlus size={28} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">
-                Drag & drop an image here, or{' '}
-                <span className="text-brand font-medium">browse</span>
-              </p>
-              <p className="text-xs text-gray-300 mt-1">
-                JPG, PNG or WebP · Max size {MAX_IMAGE_MB}MB
+              <span className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-white shadow-card text-brand flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ImagePlus size={22} />
+              </span>
+              <p className="text-sm text-gray-600">
+                <span className="text-brand font-semibold sm:hidden">Tap to take or choose a photo</span>
+                <span className="hidden sm:inline"><span className="text-brand font-semibold">Click to choose a photo</span>, or drag one here</span>
               </p>
               <input
                 id="image-input"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleImageChange}
-                className="hidden"
+                className="sr-only"
               />
-            </div>
+            </label>
           ) : (
-            <div className="relative">
-              <img
-                src={imagePreview}
-                alt="Preview"
-                className="w-full h-56 object-cover rounded-md"
-              />
-              <button
-                type="button"
-                onClick={removeImage}
-                className="absolute top-2 right-2 flex items-center gap-1 bg-white border border-gray-200 text-gray-500 hover:text-danger text-xs px-2 py-1 rounded-md"
-              >
-                <X size={12} />
-                Remove
-              </button>
+            <div className="relative overflow-hidden rounded-xl">
+              <img src={imagePreview} alt="Preview" className="w-full h-56 sm:h-72 object-cover" />
+              <div className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/60 to-transparent flex items-center justify-between">
+                <span className="badge bg-white/90 text-brand"><Sparkles size={11} />AI will analyse this photo</span>
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="btn bg-white/95 text-gray-700 hover:text-danger px-3 py-1.5 text-xs"
+                >
+                  <X size={12} />
+                  Remove
+                </button>
+              </div>
             </div>
           )}
 
-          {imageError && (
-            <p className="text-sm text-danger bg-red-50 border border-red-200 rounded-md px-3 py-2 mt-3">
-              {imageError}
-            </p>
-          )}
-        </div>
+          {imageError && <p className="alert-error mt-3">{imageError}</p>}
+        </Section>
 
-        {/* US2 — Location */}
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-3">
-            <MapPin size={15} className="text-brand" />
-            Location <span className="text-danger">*</span>
-          </label>
+        {/* US2: Location */}
+        <Section step={2} icon={MapPin} title="Location" hint="Use your GPS location or type the address" required>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={handleGetLocation}
+              disabled={locationLoading}
+              className="btn btn-soft sm:shrink-0"
+            >
+              {locationLoading ? <Spinner size="sm" /> : <Navigation size={14} />}
+              {locationLoading ? 'Locating...' : 'Use my location'}
+            </button>
+            <input
+              type="text"
+              placeholder="Or type the address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="input"
+            />
+          </div>
 
-          <button
-            type="button"
-            onClick={handleGetLocation}
-            disabled={locationLoading}
-            className="mb-3 flex items-center gap-2 bg-brand-surface border border-brand-light text-brand text-sm font-medium px-4 py-2 rounded-md hover:bg-brand hover:text-white transition-colors disabled:opacity-60"
-          >
-            <Navigation size={14} />
-            {locationLoading ? 'Getting location...' : 'Use my current location'}
-          </button>
-
-          {locationError && (
-            <p className="text-xs text-danger mb-2">{locationError}</p>
-          )}
-
-          <input
-            type="text"
-            placeholder="Or type your address manually"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand"
-          />
+          {locationError && <p className="text-xs text-danger mt-2">{locationError}</p>}
 
           {latitude && longitude && (
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="inline-flex items-center gap-1 text-xs text-brand bg-brand-surface rounded-md px-2 py-1 mt-2">
+              <MapPin size={11} />
               GPS: {latitude.toFixed(5)}, {longitude.toFixed(5)}
             </p>
           )}
-        </div>
+        </Section>
 
-        {/* US3 — Description */}
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-3">
-            <FileText size={15} className="text-brand" />
-            Description{' '}
-            <span className="text-xs font-normal text-gray-400">
-              (type it, or record a voice message below)
-            </span>
-          </label>
+        {/* US3: Description, typed or spoken */}
+        <Section step={3} icon={FileText} title="Describe the issue" hint="Type a description, record a voice message, or both">
           <textarea
             rows={4}
-            placeholder="Describe the issue in detail..."
+            placeholder="e.g. Large pothole in the left lane, about a metre wide..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             maxLength={255}
-            className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand resize-none"
+            className="input resize-none"
           />
           <p className={`text-xs mt-1 text-right ${description.length >= 255 ? 'text-danger' : 'text-gray-400'}`}>
             {description.length}/255
           </p>
-        </div>
 
-        {/* Voice description (optional) */}
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
-            <Mic size={15} className="text-brand" />
-            Voice description
-          </label>
-          <p className="text-xs text-gray-400 mb-3">
-            Can't type? Record up to 2 minutes instead.
-          </p>
-          <VoiceRecorder onChange={setVoice} />
-        </div>
+          <div className="mt-3 pt-4 border-t border-dashed border-gray-200">
+            <p className="label mb-1">
+              <Mic size={14} className="text-brand" />
+              Voice description
+              <span className="text-xs font-normal text-gray-400">(optional)</span>
+            </p>
+            <p className="text-xs text-gray-500 mb-3">Can't type? Record up to 2 minutes instead.</p>
+            <VoiceRecorder onChange={setVoice} />
+          </div>
+        </Section>
 
-        {/* Error */}
-        {error && (
-          <p className="text-sm text-danger bg-red-50 border border-red-200 rounded-md px-3 py-2">
-            {error}
-          </p>
-        )}
+        {error && <p className="alert-error">{error}</p>}
 
         {/* Buttons */}
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex items-center gap-2 bg-brand hover:bg-brand-accent text-white text-sm font-medium px-6 py-2 rounded-md transition-colors disabled:opacity-60"
-          >
-            <Send size={14} />
-            {analyzing ? 'Analyzing image...' : loading ? 'Submitting...' : 'Submit Complaint'}
-          </button>
+        <div className="flex flex-col-reverse sm:flex-row gap-3 pt-1">
           <button
             type="button"
             onClick={() => navigate('/c/dashboard')}
-            className="border border-gray-300 text-gray-500 text-sm font-medium px-6 py-2 rounded-md hover:bg-gray-50 transition-colors"
+            className="btn btn-secondary px-6"
           >
             Cancel
+          </button>
+          <button type="submit" disabled={busy} className="btn btn-primary px-6 sm:min-w-52">
+            {busy ? <Spinner size="sm" className="border-white border-t-transparent" /> : <Send size={14} />}
+            {analyzing ? 'Analysing image...' : loading ? 'Submitting...' : 'Submit complaint'}
           </button>
         </div>
 
       </form>
+
+      <SubmitAside />
+      </div>
     </div>
   )
 }

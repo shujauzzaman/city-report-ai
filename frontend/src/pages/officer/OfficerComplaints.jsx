@@ -1,26 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
-import { MapPin, Calendar, AlertTriangle, Activity, Search, X, Clock } from 'lucide-react'
+import { Clock, Building2, Inbox, SearchX } from 'lucide-react'
 import ComplaintModal from '../../components/shared/ComplaintModal'
 import AssignWorker from '../../components/officer/AssignWorker'
 import MoveDepartment from '../../components/officer/MoveDepartment'
 import SetPriority from '../../components/officer/SetPriority'
+import ComplaintCard from '../../components/shared/ComplaintCard'
+import ComplaintFilters from '../../components/shared/ComplaintFilters'
+import PageHeader from '../../components/ui/PageHeader'
+import EmptyState from '../../components/ui/EmptyState'
+import { ComplaintCardSkeleton } from '../../components/ui/Skeleton'
+import { toDate } from '../../lib/complaintMeta'
 
 // An unreviewed complaint gets a "Waiting" flag after this many days (changes nothing by itself)
 const REVIEW_ALERT_DAYS = 2
-
-const priorityStyles = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
-  medium: 'bg-blue-100 text-blue-700',
-  low: 'bg-green-100 text-green-700',
-}
-
-const statusStyles = {
-  pending: 'bg-gray-100 text-gray-600',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
-}
 
 const priorityRank = { critical: 0, high: 1, medium: 2, low: 3 }
 
@@ -35,7 +28,7 @@ const sortComplaints = (list) =>
   })
 
 const waitingDays = (c) =>
-  Math.floor((Date.now() - new Date(c.created_at + 'Z').getTime()) / (1000 * 60 * 60 * 24))
+  Math.floor((Date.now() - toDate(c.created_at).getTime()) / (1000 * 60 * 60 * 24))
 
 export default function OfficerComplaints() {
   const [complaints, setComplaints] = useState([])
@@ -88,132 +81,75 @@ export default function OfficerComplaints() {
       })
   }, [complaints, filter, search])
 
+  const isFiltering = filter !== 'all' || search.trim()
+
+  // Officer-only flags shown next to status and priority
+  const flags = (c) => (
+    <>
+      {!c.priority && c.status !== 'resolved' && waitingDays(c) >= REVIEW_ALERT_DAYS && (
+        <span className="badge bg-amber-50 text-amber-700 border border-amber-200">
+          <Clock size={10} />
+          Waiting {waitingDays(c)} days
+        </span>
+      )}
+      {c.issue_type === 'unknown' && (
+        <span className="badge bg-amber-50 text-amber-700 border border-amber-200">Needs review</span>
+      )}
+    </>
+  )
+
   return (
     <div>
-
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-medium text-brand-dark">Complaints</h1>
-          <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
-            Department:
-            <span className="bg-brand-surface text-brand text-xs font-medium px-2 py-0.5 rounded-md border border-brand-light">
+      <PageHeader
+        title="Complaints"
+        subtitle={
+          <span className="inline-flex items-center gap-2 flex-wrap">
+            Department
+            <span className="badge bg-white text-brand border border-brand-light">
+              <Building2 size={11} />
               {department || '—'}
             </span>
-          </p>
-        </div>
-      </div>
+            <span className="text-gray-400">· unreviewed first, then by priority</span>
+          </span>
+        }
+      />
 
-      {/* Search */}
-      <div className="relative mb-4">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Search by description or address..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand bg-white"
-        />
-        {search && (
-          <button
-            onClick={() => setSearch('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          >
-            <X size={14} />
-          </button>
+      <ComplaintFilters
+        search={search}
+        onSearch={setSearch}
+        filter={filter}
+        onFilter={setFilter}
+        complaints={complaints}
+        loading={loading}
+      />
+
+      <div className="space-y-3">
+        {loading ? (
+          <ComplaintCardSkeleton count={4} />
+        ) : filtered.length === 0 ? (
+          <div className="card">
+            {isFiltering ? (
+              <EmptyState
+                icon={SearchX}
+                title="Nothing matches"
+                message="Try a different search or status filter."
+                action={<button className="btn btn-secondary" onClick={() => { setFilter('all'); setSearch('') }}>Clear filters</button>}
+              />
+            ) : (
+              <EmptyState icon={Inbox} title="No complaints yet" message="New complaints for your department will appear here." />
+            )}
+          </div>
+        ) : (
+          filtered.map(complaint => (
+            <ComplaintCard
+              key={complaint.id}
+              complaint={complaint}
+              onClick={() => setSelectedComplaint(complaint)}
+              extra={flags(complaint)}
+            />
+          ))
         )}
       </div>
-
-      {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {['all', 'pending', 'in_progress', 'resolved'].map(tab => (
-          <button
-            key={tab}
-            onClick={() => setFilter(tab)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${
-              filter === tab
-                ? 'bg-brand text-white'
-                : 'bg-white border border-gray-200 text-gray-500 hover:border-brand hover:text-brand'
-            }`}
-          >
-            {tab === 'in_progress' ? 'In Progress' : tab.charAt(0).toUpperCase() + tab.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      {/* Complaints list */}
-      {loading ? (
-        <div className="text-center py-16">
-          <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Loading complaints...</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-md py-16 text-center">
-          <p className="text-sm text-gray-400">No complaints found.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(complaint => (
-            <div
-              key={complaint.id}
-              onClick={() => setSelectedComplaint(complaint)}
-              className="bg-white border border-gray-200 rounded-md p-5 flex gap-4 cursor-pointer hover:border-brand hover:shadow-sm transition-all"
-            >
-              {complaint.image_url && (
-                <img
-                  src={complaint.image_url}
-                  alt="Complaint"
-                  className="w-20 h-20 object-cover rounded-md shrink-0"
-                />
-              )}
-
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-gray-700 line-clamp-2">
-                  {complaint.description || 'No description'}
-                </p>
-                <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
-                  <MapPin size={11} />
-                  <span className="truncate">{complaint.address || 'No location'}</span>
-                </div>
-                <div className="flex items-center gap-1 text-xs text-gray-300 mt-0.5">
-                  <Calendar size={11} />
-                  {new Date(complaint.created_at + 'Z').toLocaleDateString('en-US', {
-                    year: 'numeric', month: 'short', day: 'numeric',
-                  })}
-                </div>
-
-                <div className="flex flex-wrap gap-2 mt-2">
-                  <div className="flex items-center gap-1">
-                    <AlertTriangle size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${priorityStyles[complaint.priority] || 'bg-gray-100 text-gray-500'}`}>
-                      {complaint.priority
-                        ? complaint.priority.charAt(0).toUpperCase() + complaint.priority.slice(1)
-                        : 'Under review'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Activity size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${statusStyles[complaint.status] || statusStyles.pending}`}>
-                      {complaint.status === 'in_progress' ? 'In Progress' : complaint.status?.charAt(0).toUpperCase() + complaint.status?.slice(1)}
-                    </span>
-                  </div>
-                  {!complaint.priority && complaint.status !== 'resolved' && waitingDays(complaint) >= REVIEW_ALERT_DAYS && (
-                    <span className="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                      <Clock size={10} />
-                      Waiting {waitingDays(complaint)} days
-                    </span>
-                  )}
-                  {complaint.issue_type === 'unknown' && (
-                    <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
-                      Needs review
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
 
       {selectedComplaint && (
         <ComplaintModal

@@ -51,7 +51,7 @@ export default function AssignWorker({ complaint, onAssigned }) {
   // The priority has to be set before a complaint can be assigned
   if (!complaint.priority) {
     return (
-      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
         Set the priority above first, then you can assign this complaint to a worker.
       </p>
     )
@@ -63,7 +63,7 @@ export default function AssignWorker({ complaint, onAssigned }) {
 
   if (workers.length === 0) {
     return (
-      <p className="text-xs text-gray-400 bg-gray-50 rounded-md px-3 py-2">
+      <p className="text-xs text-gray-400 bg-gray-50 rounded-lg px-3 py-2">
         No workers available in this department.
       </p>
     )
@@ -71,7 +71,7 @@ export default function AssignWorker({ complaint, onAssigned }) {
 
   if (complaint.assigned_worker_id) {
     return (
-      <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2">
+      <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
         <UserCheck size={14} className="text-emerald-600" />
         <p className="text-xs text-emerald-700 font-medium">Worker already assigned</p>
       </div>
@@ -80,11 +80,12 @@ export default function AssignWorker({ complaint, onAssigned }) {
 
   return (
     <div>
+      <p className="eyebrow text-gray-400 mb-2">Assign a worker</p>
       <div className="flex gap-2">
         <select
           value={selectedWorker}
           onChange={(e) => setSelectedWorker(e.target.value)}
-          className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand bg-white"
+          className="input flex-1 min-w-0"
         >
           <option value="">Select worker...</option>
           {workers.map(w => (
@@ -97,7 +98,7 @@ export default function AssignWorker({ complaint, onAssigned }) {
         <button
           onClick={handleAssign}
           disabled={!selectedWorker || loading}
-          className="bg-brand hover:bg-brand-accent text-white text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           {loading ? 'Assigning...' : 'Assign'}
         </button>

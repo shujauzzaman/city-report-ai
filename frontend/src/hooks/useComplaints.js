@@ -26,6 +26,7 @@ export default function useComplaints() {
   const stats = {
     total: complaints.length,
     pending: complaints.filter(c => c.status === 'pending').length,
+    inProgress: complaints.filter(c => c.status === 'in_progress').length,
     resolved: complaints.filter(c => c.status === 'resolved').length,
   }
 

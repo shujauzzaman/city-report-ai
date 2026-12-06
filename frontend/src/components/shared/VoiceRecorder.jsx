@@ -133,7 +133,7 @@ export default function VoiceRecorder({ onChange }) {
         <button
           type="button"
           onClick={startRecording}
-          className="flex items-center gap-2 bg-brand-surface border border-brand-light text-brand text-sm font-medium px-4 py-2 rounded-md hover:bg-brand hover:text-white transition-colors"
+          className="btn btn-soft"
         >
           <Mic size={14} />
           Record a voice message
@@ -149,7 +149,7 @@ export default function VoiceRecorder({ onChange }) {
           <button
             type="button"
             onClick={stopRecording}
-            className="flex items-center gap-1.5 bg-danger text-white text-sm font-medium px-4 py-2 rounded-md"
+            className="btn bg-danger text-white hover:bg-red-600"
           >
             <Square size={12} />
             Stop

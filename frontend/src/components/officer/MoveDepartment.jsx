@@ -56,13 +56,13 @@ export default function MoveDepartment({ complaint, onMoved }) {
 
   return (
     <div className="border-t border-gray-100 pt-3">
-      <p className="text-xs text-gray-400 mb-2">Wrong department?</p>
+      <p className="eyebrow text-gray-400 mb-2">Wrong department?</p>
 
       <div className="flex gap-2">
         <select
           value={target}
           onChange={(e) => { setTarget(e.target.value); setConfirming(false); setError('') }}
-          className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand"
+          className="input flex-1 min-w-0"
         >
           <option value="">Move to...</option>
           {options.map(d => (
@@ -74,11 +74,7 @@ export default function MoveDepartment({ complaint, onMoved }) {
           type="button"
           onClick={handleMove}
           disabled={!target || loading}
-          className={`flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50 ${
-            confirming
-              ? 'bg-danger text-white'
-              : 'border border-gray-300 text-gray-600 hover:border-brand hover:text-brand'
-          }`}
+          className={`btn ${confirming ? 'bg-danger text-white hover:bg-red-600' : 'btn-secondary'}`}
         >
           <ArrowRightLeft size={14} />
           {loading ? 'Moving...' : confirming ? 'Confirm?' : 'Move'}

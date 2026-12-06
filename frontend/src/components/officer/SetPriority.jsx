@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import { Flag } from 'lucide-react'
 
@@ -15,10 +15,14 @@ export default function SetPriority({ complaint, onSaved }) {
   const [error, setError] = useState('')
 
   // Reset when a different complaint is opened or its priority changes
-  useEffect(() => {
+  // (adjusting state during render, as React recommends, instead of in an effect)
+  const resetKey = `${complaint.id}:${complaint.priority}`
+  const [lastKey, setLastKey] = useState(resetKey)
+  if (resetKey !== lastKey) {
+    setLastKey(resetKey)
     setValue(complaint.priority || '')
     setError('')
-  }, [complaint.id, complaint.priority])
+  }
 
   // A resolved complaint is finished
   if (complaint.status === 'resolved') return null
@@ -48,7 +52,7 @@ export default function SetPriority({ complaint, onSaved }) {
 
   return (
     <div>
-      <p className="text-xs text-gray-400 mb-2">
+      <p className="eyebrow text-gray-400 mb-2">
         {complaint.priority
           ? 'Priority'
           : `Set the priority after reviewing the evidence${complaint.hazard_level ? ` · AI suggests ${complaint.hazard_level}` : ''}`}
@@ -58,7 +62,7 @@ export default function SetPriority({ complaint, onSaved }) {
         <select
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
-          className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-light focus:border-brand"
+          className="input flex-1 min-w-0"
         >
           <option value="">Select priority...</option>
           {LEVELS.map(l => (
@@ -70,7 +74,7 @@ export default function SetPriority({ complaint, onSaved }) {
           type="button"
           onClick={handleSave}
           disabled={!value || unchanged || saving}
-          className="flex items-center gap-1.5 bg-brand hover:bg-brand-accent text-white text-sm font-medium px-4 py-2 rounded-md transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           <Flag size={14} />
           {saving ? 'Saving...' : 'Save'}

@@ -1,148 +1,110 @@
-import { Link } from 'react-router-dom'
-import { FilePlus, Clock, CheckCircle, BarChart2 } from 'lucide-react'
-import useComplaints from '../../hooks/useComplaints'
-import ComplaintModal from '../../components/shared/ComplaintModal'
 import { useState } from 'react'
-import { MapPin, Calendar, AlertTriangle, Activity } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { FilePlus, Clock, CheckCircle2, BarChart3, Loader, ArrowRight, Inbox, Camera, MapPin, Send } from 'lucide-react'
+import useComplaints from '../../hooks/useComplaints'
+import useProfile from '../../hooks/useProfile'
+import ComplaintModal from '../../components/shared/ComplaintModal'
+import ComplaintCard from '../../components/shared/ComplaintCard'
+import PageHeader from '../../components/ui/PageHeader'
+import StatCard from '../../components/ui/StatCard'
+import EmptyState from '../../components/ui/EmptyState'
+import { ComplaintCardSkeleton } from '../../components/ui/Skeleton'
 
-const priorityStyles = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-amber-100 text-amber-700',
-  medium: 'bg-blue-100 text-blue-700',
-  low: 'bg-green-100 text-green-700',
+const greeting = () => {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-const statusStyles = {
-  pending: 'bg-gray-100 text-gray-600',
-  in_progress: 'bg-amber-100 text-amber-700',
-  resolved: 'bg-emerald-100 text-emerald-700',
-}
+const STEPS = [
+  { icon: Camera, text: 'Snap a photo' },
+  { icon: MapPin, text: 'Add the location' },
+  { icon: Send, text: 'We route it' },
+]
 
 export default function CitizenDashboard() {
   const { stats, recentComplaints, loading } = useComplaints()
+  const { full_name } = useProfile()
   const [selectedComplaint, setSelectedComplaint] = useState(null)
+  const firstName = full_name?.trim().split(/\s+/)[0]
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-xl font-medium text-brand-dark">Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Overview of your complaints</p>
-      </div>
+      <PageHeader
+        docTitle="Dashboard"
+        eyebrow="Citizen dashboard"
+        title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+        subtitle="Here's what's happening with the issues you've reported."
+      />
+
+      {/* Report banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-brand-dark text-white p-6 sm:p-8 mb-6 animate-fade-up">
+        <div className="absolute inset-0 bg-city-grid" aria-hidden="true" />
+        <div className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-brand-accent/30 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center gap-6 lg:justify-between">
+          <div className="max-w-md">
+            <h2 className="font-display text-xl sm:text-2xl font-bold">Spotted something that needs fixing?</h2>
+            <p className="text-sm text-brand-light mt-2">
+              Potholes, open manholes, garbage piles: send a photo and our AI routes it to the right department.
+            </p>
+            <ol className="flex flex-wrap gap-x-5 gap-y-2 mt-4">
+              {STEPS.map(({ icon: Icon, text }, i) => (
+                <li key={text} className="flex items-center gap-2 text-xs text-white/80">
+                  <span className="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center">
+                    <Icon size={13} />
+                  </span>
+                  <span><span className="text-brand-light font-semibold">{i + 1}.</span> {text}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <Link to="/c/submit" className="btn bg-white text-brand hover:bg-brand-surface shadow-pop self-start lg:self-auto px-5 py-3">
+            <FilePlus size={16} />
+            Report an issue
+          </Link>
+        </div>
+      </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <BarChart2 size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">Total Submitted</p>
-          </div>
-          <p className="text-3xl font-medium text-brand">{loading ? '—' : stats.total}</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">Pending</p>
-          </div>
-          <p className="text-3xl font-medium text-warning">{loading ? '—' : stats.pending}</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-md p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <CheckCircle size={14} className="text-gray-400" />
-            <p className="text-xs text-gray-400 uppercase tracking-wide">Resolved</p>
-          </div>
-          <p className="text-3xl font-medium text-success">{loading ? '—' : stats.resolved}</p>
-        </div>
-      </div>
-
-      {/* Quick action */}
-      <div className="bg-white border border-gray-200 rounded-md p-6 flex items-center justify-between mb-8">
-        <div>
-          <h2 className="text-sm font-medium text-brand-dark">Report an issue in your city</h2>
-          <p className="text-xs text-gray-400 mt-1">
-            Upload an image and we'll route it to the right department
-          </p>
-        </div>
-        <Link
-          to="/c/submit"
-          className="flex items-center gap-2 bg-brand hover:bg-brand-accent text-white text-sm font-medium px-4 py-2 rounded-md transition-colors whitespace-nowrap"
-        >
-          <FilePlus size={15} />
-          Submit complaint
-        </Link>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <StatCard label="Total submitted" value={stats.total} icon={BarChart3} tone="brand" loading={loading} />
+        <StatCard label="Pending" value={stats.pending} icon={Clock} tone="info" loading={loading} />
+        <StatCard label="In progress" value={stats.inProgress} icon={Loader} tone="warning" loading={loading} />
+        <StatCard label="Resolved" value={stats.resolved} icon={CheckCircle2} tone="success" loading={loading} />
       </div>
 
       {/* Recent complaints */}
-      <div className="bg-white border border-gray-200 rounded-md">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-brand-dark">Recent Complaints</h2>
-          <Link to="/c/complaints" className="text-xs text-brand hover:underline">
-            View all
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display text-base font-semibold text-brand-dark">Recent complaints</h2>
+          <Link to="/c/complaints" className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:gap-1.5 transition-all">
+            View all <ArrowRight size={14} />
           </Link>
         </div>
 
-        {loading ? (
-          <div className="px-5 py-8 text-center">
-            <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-sm text-gray-400">Loading...</p>
-          </div>
-        ) : recentComplaints.length === 0 ? (
-          <div className="px-5 py-8 text-center">
-            <p className="text-sm text-gray-400">No complaints submitted yet.</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {recentComplaints.map(complaint => (
-              <div
+        <div className="space-y-3">
+          {loading ? (
+            <ComplaintCardSkeleton count={3} />
+          ) : recentComplaints.length === 0 ? (
+            <div className="card">
+              <EmptyState
+                icon={Inbox}
+                title="No complaints yet"
+                message="When you report an issue it will show up here so you can follow its progress."
+                action={<Link to="/c/submit" className="btn btn-primary"><FilePlus size={15} />Report your first issue</Link>}
+              />
+            </div>
+          ) : (
+            recentComplaints.map(complaint => (
+              <ComplaintCard
                 key={complaint.id}
+                complaint={complaint}
                 onClick={() => setSelectedComplaint(complaint)}
-                className="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
-              >
-                <div className="flex gap-3 flex-1 min-w-0">
-                  {complaint.image_url && (
-                    <img
-                      src={complaint.image_url}
-                      alt="Complaint"
-                      className="w-12 h-12 object-cover rounded-md shrink-0"
-                    />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-gray-700 truncate">
-                      {complaint.description || 'No description'}
-                    </p>
-                    <div className="flex items-center gap-1 text-xs text-gray-400 mt-0.5">
-                      <MapPin size={10} />
-                      <span className="truncate">{complaint.address || 'No location'}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-gray-300 mt-0.5">
-                      <Calendar size={10} />
-                      {new Date(complaint.created_at + 'Z').toLocaleDateString('en-US', {
-                        year: 'numeric', month: 'short', day: 'numeric',
-                      })}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1 ml-4 items-end">
-                  <div className="flex items-center gap-1">
-                    <AlertTriangle size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${priorityStyles[complaint.priority] || 'bg-gray-100 text-gray-500'}`}>
-                      {complaint.priority ? complaint.priority.charAt(0).toUpperCase() + complaint.priority.slice(1) : 'Under review'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Activity size={10} className="text-gray-400" />
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${statusStyles[complaint.status] || statusStyles.pending}`}>
-                      {complaint.status === 'in_progress' ? 'In Progress' : complaint.status?.charAt(0).toUpperCase() + complaint.status?.slice(1)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              />
+            ))
+          )}
+        </div>
+      </section>
 
-      {/* Modal */}
       {selectedComplaint && (
         <ComplaintModal
           complaint={selectedComplaint}

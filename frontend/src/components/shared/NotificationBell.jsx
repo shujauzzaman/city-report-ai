@@ -91,11 +91,12 @@ export default function NotificationBell() {
       {/* Bell button */}
       <button
         onClick={handleOpen}
-        className="relative w-10 h-10 bg-white border border-gray-200 rounded-md flex items-center justify-center shadow-sm hover:border-brand transition-all"
+        aria-label="Notifications"
+        className="relative w-10 h-10 bg-white border border-gray-200/80 rounded-xl flex items-center justify-center shadow-card hover:border-brand-light hover:shadow-card-hover transition-all"
       >
         <Bell size={17} className={unreadCount > 0 ? 'text-brand' : 'text-gray-400'} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-danger text-white text-xs font-medium rounded-md flex items-center justify-center">
+          <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 bg-danger text-white text-[11px] font-semibold rounded-full ring-2 ring-white flex items-center justify-center">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -103,7 +104,7 @@ export default function NotificationBell() {
 
       {/* Panel */}
       {open && (
-        <div className="absolute top-12 right-0 w-72 bg-white border border-gray-200 rounded-md shadow-lg overflow-hidden">
+        <div className="absolute top-12 right-0 w-[min(20rem,calc(100vw-2rem))] bg-white border border-gray-200 rounded-xl shadow-pop overflow-hidden animate-fade-up">
 
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
