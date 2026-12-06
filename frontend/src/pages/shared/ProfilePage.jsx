@@ -38,7 +38,6 @@ export default function ProfilePage({ backPath }) {
   })
   const [email, setEmail] = useState('')
   const [provinceCode, setProvinceCode] = useState('')
-  const [completion, setCompletion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -72,7 +71,6 @@ export default function ProfilePage({ backPath }) {
           avatar_url: data.avatar_url || '',
         })
         setAvatarPreview(data.avatar_url || null)
-        setCompletion(data.profile_completion || 0)
 
         // Set province code from saved province name
         if (data.province) {
@@ -87,9 +85,7 @@ export default function ProfilePage({ backPath }) {
     fetchProfile()
   }, [])
 
-  useEffect(() => {
-    setCompletion(calculateCompletion(profile))
-  }, [profile])
+  const completion = calculateCompletion(profile)
 
   const handleAvatarChange = (e) => {
     const file = e.target.files[0]
@@ -147,7 +143,6 @@ export default function ProfilePage({ backPath }) {
     }
 
     setProfile(prev => ({ ...prev, avatar_url: avatarUrl }))
-    setCompletion(newCompletion)
     setSuccess(true)
     setTimeout(() => {
       setSuccess(false)
