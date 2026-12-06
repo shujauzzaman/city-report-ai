@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { State, City } from 'country-state-city'
+import { PK_PROVINCES, getCitiesOfProvince } from '../../lib/pakistanLocations'
 import {
   User, Phone, MapPin, Building2, Mail,
-  Camera, CheckCircle, Save, Hash, ArrowLeft
+  Camera, CheckCircle, Save, Hash
 } from 'lucide-react'
 
 const calculateCompletion = (profile) => {
@@ -46,8 +46,8 @@ export default function ProfilePage({ backPath }) {
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState(null)
 
-  const provinces = State.getStatesOfCountry('PK')
-  const cities = City.getCitiesOfState('PK', provinceCode)
+  const provinces = PK_PROVINCES
+  const cities = getCitiesOfProvince(provinceCode)
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -76,7 +76,7 @@ export default function ProfilePage({ backPath }) {
 
         // Set province code from saved province name
         if (data.province) {
-          const found = provinces.find(p => p.name === data.province)
+          const found = PK_PROVINCES.find(p => p.name === data.province)
           if (found) setProvinceCode(found.isoCode)
         }
       }
