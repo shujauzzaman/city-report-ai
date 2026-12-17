@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import exifr from 'exifr'
 import { supabase } from '../../lib/supabaseClient'
 import { ImagePlus, MapPin, FileText, X, Navigation, Send, Mic, Sparkles, Camera, Cpu, Building2, Bell, Lightbulb } from 'lucide-react'
 import PageHeader from '../../components/ui/PageHeader'
@@ -97,9 +98,58 @@ export default function SubmitComplaint() {
   const [loading, setLoading] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [error, setError] = useState('')
+  const [locationSource, setLocationSource] = useState(null) // 'photo' | 'device' | 'manual'
+  const [photoNoGps, setPhotoNoGps] = useState(false)
+
+  // Refs guard against slow async work finishing after the user has moved on
+  const sourceRef = useRef(null)    // latest locationSource, readable after an await
+  const photoReq = useRef(0)        // bumps on every new or removed photo
+  const addressReq = useRef(0)      // bumps whenever a pending address lookup should be ignored
+
+  const changeSource = (value) => {
+    sourceRef.current = value
+    setLocationSource(value)
+  }
+
+  const clearLocation = () => {
+    addressReq.current++
+    setLatitude(null)
+    setLongitude(null)
+    setAddress('')
+    changeSource(null)
+  }
+
+  // Reverse-geocode coordinates into the address input
+  const fillAddress = async (lat, lng) => {
+    const req = ++addressReq.current
+    let text
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`
+      )
+      const data = await res.json()
+      text = data.display_name || `${lat}, ${lng}`
+    } catch {
+      text = `${lat}, ${lng}`
+    }
+    if (req === addressReq.current) setAddress(text)
+  }
+
+  // Read GPS from the photo's EXIF data; null when missing or unreadable
+  const readPhotoGps = async (file) => {
+    try {
+      const gps = await exifr.gps(file)
+      if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+        return { lat: gps.latitude, lng: gps.longitude }
+      }
+    } catch (err) {
+      console.warn('Could not read photo location:', err)
+    }
+    return null
+  }
 
   // Only accept a supported image type within the size limit
-  const acceptImage = (file) => {
+  const acceptImage = async (file) => {
     if (!file) return
 
     const problem = validateImageFile(file)
@@ -111,6 +161,24 @@ export default function SubmitComplaint() {
     setImageError('')
     setImage(file)
     setImagePreview(URL.createObjectURL(file))
+
+    // Use the photo's own location when it has one
+    const req = ++photoReq.current
+    const gps = await readPhotoGps(file)
+    if (req !== photoReq.current) return // another photo was picked or this one removed
+
+    if (gps) {
+      setPhotoNoGps(false)
+      setLocationError('')
+      setLatitude(gps.lat)
+      setLongitude(gps.lng)
+      setAddress('')
+      changeSource('photo')
+      fillAddress(gps.lat, gps.lng)
+    } else {
+      setPhotoNoGps(true)
+      if (sourceRef.current === 'photo') clearLocation()
+    }
   }
 
   const handleImageChange = (e) => {
@@ -127,6 +195,9 @@ export default function SubmitComplaint() {
     setImage(null)
     setImagePreview(null)
     setImageError('')
+    photoReq.current++ // ignore a GPS read still in progress
+    setPhotoNoGps(false)
+    if (sourceRef.current === 'photo') clearLocation()
   }
 
   const handleGetLocation = () => {
@@ -145,16 +216,9 @@ export default function SubmitComplaint() {
         const lng = position.coords.longitude
         setLatitude(lat)
         setLongitude(lng)
+        changeSource('device')
 
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`
-          )
-          const data = await res.json()
-          setAddress(data.display_name || `${lat}, ${lng}`)
-        } catch {
-          setAddress(`${lat}, ${lng}`)
-        }
+        await fillAddress(lat, lng)
 
         setLocationLoading(false)
       },
@@ -286,6 +350,7 @@ export default function SubmitComplaint() {
         box_y2: analysis.boxY2,
         voice_url: voiceUrl,
         voice_duration: voice ? voice.duration : null,
+        location_source: locationSource,
       })
 
     setLoading(false)
@@ -362,25 +427,45 @@ export default function SubmitComplaint() {
         </Section>
 
         {/* US2: Location */}
-        <Section step={2} icon={MapPin} title="Location" hint="Use your GPS location or type the address" required>
+        <Section
+          step={2}
+          icon={MapPin}
+          title="Location"
+          hint={locationSource === 'photo'
+            ? 'Taken from your photo. You can correct the address text if needed.'
+            : 'Use your GPS location or type the address'}
+          required
+        >
           <div className="flex flex-col sm:flex-row gap-2">
-            <button
-              type="button"
-              onClick={handleGetLocation}
-              disabled={locationLoading}
-              className="btn btn-soft sm:shrink-0"
-            >
-              {locationLoading ? <Spinner size="sm" /> : <Navigation size={14} />}
-              {locationLoading ? 'Locating...' : 'Use my location'}
-            </button>
+            {locationSource !== 'photo' && (
+              <button
+                type="button"
+                onClick={handleGetLocation}
+                disabled={locationLoading}
+                className="btn btn-soft sm:shrink-0"
+              >
+                {locationLoading ? <Spinner size="sm" /> : <Navigation size={14} />}
+                {locationLoading ? 'Locating...' : 'Use my location'}
+              </button>
+            )}
             <input
               type="text"
-              placeholder="Or type the address"
+              placeholder={locationSource === 'photo' ? 'Finding the address...' : 'Or type the address'}
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) => {
+                addressReq.current++ // typing wins over a lookup still in progress
+                setAddress(e.target.value)
+                if (!sourceRef.current) changeSource('manual')
+              }}
               className="input"
             />
           </div>
+
+          {photoNoGps && locationSource !== 'photo' && (
+            <p className="text-xs text-warning mt-2">
+              This photo has no location data, so please use your location or type the address.
+            </p>
+          )}
 
           {locationError && <p className="text-xs text-danger mt-2">{locationError}</p>}
 
@@ -388,6 +473,7 @@ export default function SubmitComplaint() {
             <p className="inline-flex items-center gap-1 text-xs text-brand bg-brand-surface rounded-md px-2 py-1 mt-2">
               <MapPin size={11} />
               GPS: {latitude.toFixed(5)}, {longitude.toFixed(5)}
+              {locationSource === 'photo' && ' · from photo'}
             </p>
           )}
         </Section>

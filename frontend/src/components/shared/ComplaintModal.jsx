@@ -56,8 +56,27 @@ export default function ComplaintModal({ complaint, onClose, actions }) {
     return () => { cancelled = true }
   }, [complaint.id])
 
+  // Where the location came from: separate query so a missing column never breaks the voice load
+  const [source, setSource] = useState({ id: null, value: null })
+  useEffect(() => {
+    let cancelled = false
+
+    supabase
+      .from('complaints')
+      .select('location_source')
+      .eq('id', complaint.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled && data) setSource({ id: complaint.id, value: data.location_source })
+      })
+
+    return () => { cancelled = true }
+  }, [complaint.id])
+
   // Ignore data that belongs to a previously opened complaint
   const voiceUrl = loaded.id === complaint.id ? loaded.data?.voice_url : null
+  const locationSource = complaint.location_source ??
+    (source.id === complaint.id ? source.value : null)
 
   const handleImageLoad = () => {
     if (imgRef.current) {
@@ -223,8 +242,11 @@ export default function ComplaintModal({ complaint, onClose, actions }) {
           <Field label="Location" icon={MapPin}>
             <p>{complaint.address || 'No location provided.'}</p>
             {complaint.latitude && complaint.longitude && (
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400 mt-1">
                 GPS: {complaint.latitude.toFixed(5)}, {complaint.longitude.toFixed(5)}
+                {locationSource === 'photo' && (
+                  <span className="badge bg-brand-surface text-brand">Location from photo</span>
+                )}
               </p>
             )}
           </Field>
